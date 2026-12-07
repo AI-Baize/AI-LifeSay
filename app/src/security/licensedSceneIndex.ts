@@ -5,6 +5,7 @@ import { validateRuntimeScenes, type RuntimeFrame, type RuntimeScene } from './f
 import type { CourseIndex, FormalScene, EventFrame, ListeningProgram } from '../product/formalCourseData';
 
 const mediaReference = (packageId: string, path: string) => `__licensed/${encodeURIComponent(packageId)}/${path}`;
+const isSpecialtyProgram = (levelId?: string) => /^(?:SP\.READALOUD|SP\.DECODING)$/.test(levelId ?? '');
 
 function sceneContent(packageId: string, sceneId: string, pages: RuntimeFrame[], indexes: number[]) {
  const lines: FormalScene['dialogue_lines'] = [];
@@ -13,10 +14,10 @@ function sceneContent(packageId: string, sceneId: string, pages: RuntimeFrame[],
   const frame = pages[frameIndex]!;
   const ids = frame.lines.map((line, i) => {
    const id = `${sceneId}-F${frameIndex}-L${i}`;
-   lines.push({line_id:id,source_order:lines.length+1,speaker_label:line.speaker,text_en:line.text_en,text_zh:line.text_zh,audio_asset:mediaReference(packageId,line.audio),audio_enabled:true});
+   lines.push({line_id:id,source_order:lines.length+1,speaker_label:line.speaker,text_en:line.text_en,text_zh:line.text_zh,audio_asset:mediaReference(packageId,line.audio),audio_enabled:true,...(line.after_audio?{after_audio_asset:mediaReference(packageId,line.after_audio)}:{})});
    return id;
   });
-  frames.push({scene_id:sceneId,event_frame_id:`${sceneId}-F${frameIndex}`,index:position+1,branch_id:'common',line_ids:ids,image:`formal-v1.1/${mediaReference(packageId,frame.image)}`});
+  frames.push({scene_id:sceneId,event_frame_id:`${sceneId}-F${frameIndex}`,index:position+1,branch_id:'common',line_ids:ids,...(frame.parent_select ? {parent_select:true as const} : {}),...(frame.optional_choices ? {optional_choices:true as const} : {}),...(frame.next !== undefined ? {next:frame.next} : {}),...(frame.choices ? {choices:frame.choices} : {}),...(frame.hold_after_audio_ms ? {hold_after_audio_ms:frame.hold_after_audio_ms} : {}),image:frame.image ? `formal-v1.1/${mediaReference(packageId,frame.image)}` : ''});
  }
  return {lines, frames};
 }
@@ -24,39 +25,60 @@ function sceneContent(packageId: string, sceneId: string, pages: RuntimeFrame[],
 export async function loadSegmentedListening(scene: FormalScene): Promise<ListeningProgram['lines']> {
  if (!scene.segmented) throw Error('没有找到分场景课程');
  const opened = await openFormalScene(scene.segmented.packageId, scene.scene_id);
- return sceneContent(scene.segmented.packageId, scene.scene_id, opened.frames, opened.frames.map((_, i) => i)).lines
+ const indexes = scene.segmented.profile === 'lifesay-runtime-v3' ? listeningMainline(opened.frames) : opened.frames.map((_, position) => position);
+ if(opened.specialty||opened.choice_practice)return [];
+ return sceneContent(scene.segmented.packageId, scene.scene_id, opened.frames, indexes).lines
   .map(line => ({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset}));
+}
+
+export function listeningMainline(frames: RuntimeFrame[]) {
+ const seen = new Set<number>();
+ let position: number | null = 0;
+ while (position !== null && !seen.has(position)) {
+  const frame: RuntimeFrame | undefined = frames[position];
+  if (!frame || frame.parent_select || frame.hold_after_audio_ms) break;
+  seen.add(position);
+  position = frame.choices ? null : frame.next ?? null;
+ }
+ return [...seen];
 }
 
 export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: string): Promise<CourseIndex> {
  if (!Capacitor.isNativePlatform()) return base;
  const rows = (await listFormalLevels()).filter(row => row.authorized).sort((a,b) => b.version.localeCompare(a.version,undefined,{numeric:true}));
- const scenes = [...base.scenes], frames = [...base.event_frames], programs = [...(base.listening_programs ?? [])];
- const groups = {...base.groups}, seen = new Set(scenes.map(scene => scene.scene_id)), loadedLevels = new Set<string>();
+ const scenes = [...base.scenes], frames = [...base.event_frames], programs = [...(base.listening_programs ?? [])], wordCards = [...base.word_cards];
+ const groups = {...base.groups}, seen = new Set(scenes.map(scene => scene.scene_id));
  const unavailableLicensedLevels: string[] = [], unavailableLicensedScenes: string[] = [];
  const add = (scene: FormalScene, categoryTitle: string, pages: EventFrame[]) => {
   if (seen.has(scene.scene_id)) return;
+  // Preserve the authenticated theme name with its scene; different packages may reuse a category code.
+  scene.category_title = categoryTitle;
   seen.add(scene.scene_id);
   groups[scene.category] = categoryTitle;
   scenes.push(scene);
   frames.push(...pages);
-  programs.push({id:`${scene.scene_id}-immersion`,scene_id:scene.scene_id,kind:'immersion',title:scene.title,audio_mode:'recorded_dialogue',source:'authorized_runtime_mainline',lines:scene.dialogue_lines.map(line=>({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset}))});
+  if (!isSpecialtyProgram(scene.licensed_level_id) && scene.scene_id !== 'D14') programs.push({id:`${scene.scene_id}-immersion`,scene_id:scene.scene_id,kind:'immersion',title:scene.title,audio_mode:'recorded_dialogue',source:'authorized_runtime_mainline',lines:scene.segmented ? [] : scene.dialogue_lines.map(line=>({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset}))});
  };
+ // A supplement can add scenes to a level without replacing its previously
+ // licensed scenes. The newest authorized definition still wins per scene ID.
  for (const row of rows) {
-  if (loadedLevels.has(row.level)) continue;
   try {
-   if (row.profile === 'lifesay-runtime-v2') {
+   if (row.profile === 'lifesay-runtime-v2' || row.profile === 'lifesay-runtime-v3') {
     for (const entry of await openFormalCatalog(row.id)) {
      if (seen.has(entry.scene_id)) continue;
      const scene: FormalScene = {scene_id:entry.scene_id,title:entry.title,category:entry.category,runtime_enabled:true,licensed_level_id:row.level,
-      segmented:{packageId:row.id,frames:entry.frame_count,lines:entry.line_count,search:entry.search},dialogue_lines:[]};
+      segmented:{packageId:row.id,frames:entry.frame_count,lines:entry.line_count,search:entry.search,profile:row.profile},dialogue_lines:[]};
      let pages: EventFrame[] = [{scene_id:entry.scene_id,event_frame_id:`${entry.scene_id}-cover`,index:1,branch_id:'common',line_ids:[],image:`formal-v1.1/${mediaReference(row.id,entry.cover)}`}];
      if (activeSceneId === entry.scene_id) {
       try {
        const opened = await openFormalScene(row.id, entry.scene_id);
        const content = sceneContent(row.id, entry.scene_id, opened.frames, opened.frames.map((_, i) => i));
        scene.dialogue_lines = content.lines;
+       if(opened.specialty)scene.specialty={...opened.specialty,pages:opened.specialty.pages.map(page=>({...page,...(page.image?{image:`formal-v1.1/${mediaReference(row.id,page.image)}`} : {}),...(page.feedback_image?{feedback_image:`formal-v1.1/${mediaReference(row.id,page.feedback_image)}`} : {}),prompts:page.prompts.map(line=>({...line,audio:mediaReference(row.id,line.audio)})),feedback:page.feedback.map(line=>({...line,audio:mediaReference(row.id,line.audio)}))}))};
+       if(entry.scene_id==='D14' && opened.choice_practice)scene.choice_practice={options:opened.choice_practice.options.map(o=>({image:`formal-v1.1/${mediaReference(row.id,o.image)}`,audio:mediaReference(row.id,o.audio)}))};
+       scene.parent_media=opened.parent_media.map(item=>({...item,pages:item.pages.map(page=>({...page,...(page.image?{image:`formal-v1.1/${mediaReference(row.id,page.image)}`} : {}),audio:mediaReference(row.id,page.audio)}))}));
        pages = content.frames;
+       wordCards.push(...opened.word_cards.map(card=>({asset_id:card.id,word_en:card.word_en,source_scenes:[entry.scene_id],image:`formal-v1.1/${mediaReference(row.id,card.image)}`,audio_asset:mediaReference(row.id,card.audio),reveal:card.reveal})));
       } catch { unavailableLicensedScenes.push(entry.scene_id); continue; }
      }
      add(scene, entry.category_title, pages);
@@ -69,8 +91,7 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
      add({scene_id:entry.scene_id,title:entry.title,category:entry.category,runtime_enabled:true,licensed_level_id:row.level,dialogue_lines:content.lines},entry.category_title,content.frames);
     }
    }
-   loadedLevels.add(row.level);
   } catch { unavailableLicensedLevels.push(row.level); }
  }
- return {...base,groups,scenes,event_frames:frames,listening_programs:programs,unavailableLicensedScenes,unavailableLicensedLevels};
+ return {...base,groups,scenes,event_frames:frames,word_cards:wordCards,listening_programs:programs,unavailableLicensedScenes,unavailableLicensedLevels};
 }

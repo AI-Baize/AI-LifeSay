@@ -20,8 +20,28 @@ import java.util.Arrays;
     @Permission(alias="calendar", strings={Manifest.permission.READ_CALENDAR})
 })
 public class ListeningPlugin extends Plugin {
+    private static final java.util.concurrent.ExecutorService audioCacheWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    @PluginMethod public void cacheClip(PluginCall call) {
+        audioCacheWorker.execute(()->{
+            try {
+                ScheduledAudio.put(getContext(),call.getString("cache"),call.getInt("scene",-1),
+                    call.getInt("line",-1),call.getString("data"));
+                call.resolve();
+            } catch (Exception e) { call.reject(e instanceof java.io.IOException && e.getMessage()!=null ? e.getMessage() : "无法准备定时音频，请重新保存。"); }
+        });
+    }
+
+    @PluginMethod public void discardCache(PluginCall call) {
+        audioCacheWorker.execute(()->{
+            ScheduledAudio.discard(getContext(),call.getString("cache"));
+            call.resolve();
+        });
+    }
+
     @PluginMethod public void list(PluginCall call) {
         getActivity().runOnUiThread(()->{
+            audioCacheWorker.execute(()->ScheduledAudio.cleanInactive(getContext()));
             ListeningAlarms.reschedule(getContext(),true);
             resolvePlans(call);
         });
@@ -61,18 +81,40 @@ public class ListeningPlugin extends Plugin {
                     if (days==null || days.length()==0) throw new IllegalArgumentException("至少选择一天");
                     for (int i=0;i<days.length();i++) if (days.optInt(i)<1 || days.optInt(i)>7) throw new IllegalArgumentException("星期无效");
                 }
-                JSONArray programs=ListeningService.readIndex(getContext());
-                HashSet<String> available=new HashSet<>();
-                for (int i=0;i<programs.length();i++) {
-                    JSONObject program=programs.getJSONObject(i);
-                    if ("immersion".equals(program.optString("kind"))) available.add(program.getString("scene_id"));
-                }
                 JSONArray scenes=plan.optJSONArray("scenes");
+                JSONObject cached=plan.optJSONObject("cachedScenes");
+                String cache=plan.optString("audioCache");
                 if (scenes==null || scenes.length()==0) throw new IllegalArgumentException("至少选择一个场景");
-                for (int i=0;i<scenes.length();i++) if (!available.remove(scenes.getString(i))) throw new IllegalArgumentException("场景不支持定时播放");
+                HashSet<String> available=null;
+                HashSet<String> selected=new HashSet<>();
+                HashSet<Integer> slots=new HashSet<>();
+                for (int i=0;i<scenes.length();i++) {
+                    String sceneId=scenes.getString(i);
+                    if (!selected.add(sceneId)) throw new IllegalArgumentException("请勿重复选择场景");
+                    if (!plan.optBoolean("enabled")) continue;
+                    if (cached!=null && cached.has(sceneId)) {
+                        int slot=cached.getInt(sceneId);
+                        if (!slots.add(slot)) throw new IllegalArgumentException("定时音频重复，请重新保存");
+                        ScheduledAudio.lines(getContext(),cache,slot);
+                    } else {
+                        if (available==null) {
+                            JSONArray programs=ListeningService.readIndex(getContext());
+                            available=new HashSet<>();
+                            for (int j=0;j<programs.length();j++) {
+                                JSONObject program=programs.getJSONObject(j);
+                                if ("immersion".equals(program.optString("kind")) && program.optJSONArray("lines")!=null
+                                    && program.optJSONArray("lines").length()>0) available.add(program.getString("scene_id"));
+                            }
+                        }
+                        if (!available.contains(sceneId)) throw new IllegalArgumentException("场景音频未准备好，请重新选择");
+                    }
+                }
+                if (!slots.isEmpty() && cached.length()!=slots.size()) throw new IllegalArgumentException("定时音频范围不匹配，请重新选择");
                 JSONArray updated=without(id);
                 if (plan.optBoolean("enabled")) {
                     long now=System.currentTimeMillis();
+                    if ("once".equals(repeat) && plan.optLong("onceAt")<=now)
+                        throw new IllegalArgumentException("所选时间已过，请选稍晚的时间再保存");
                     long horizon=now+800L*24*60*60*1000;
                     for (int i=0;i<updated.length();i++) {
                         JSONObject existing=updated.optJSONObject(i);
@@ -87,11 +129,23 @@ public class ListeningPlugin extends Plugin {
                     }
                 }
                 updated.put(plan);
+                JSONArray previous=ListeningAlarms.plans(getContext());
                 ListeningAlarms.store(getContext(),updated);
+                cleanReplacedCache(previous,id,cache);
                 ListeningAlarms.reschedule(getContext(),false);
                 resolvePlans(call);
             } catch (Exception e) { call.reject(e.getMessage()); }
         });
+    }
+
+    private void cleanReplacedCache(JSONArray plans,String id,String current) {
+        for (int i=0;i<plans.length();i++) {
+            JSONObject p=plans.optJSONObject(i);
+            if(p==null || !id.equals(p.optString("id"))) continue;
+            String old=p.optString("audioCache");
+            if (!old.equals(current) && !ListeningService.busy())
+                audioCacheWorker.execute(()->ScheduledAudio.discard(getContext(),old));
+        }
     }
 
     private JSONArray without(String id) {
@@ -106,7 +160,10 @@ public class ListeningPlugin extends Plugin {
     @PluginMethod public void remove(PluginCall call) {
         getActivity().runOnUiThread(()->{
             try {
-                ListeningAlarms.store(getContext(),without(call.getString("id","")));
+                String id=call.getString("id","");
+                JSONArray previous=ListeningAlarms.plans(getContext());
+                ListeningAlarms.store(getContext(),without(id));
+                cleanReplacedCache(previous,id,"");
                 ListeningAlarms.reschedule(getContext(),false);
                 resolvePlans(call);
             } catch (Exception e) { call.reject(e.getMessage()); }
@@ -159,7 +216,8 @@ public class ListeningPlugin extends Plugin {
         try {
             Intent intent = ListeningService.playIntent(getContext(),call.getArray("scenes"),
                 call.getString("kind","immersion"),
-                call.getInt("scene",0),call.getInt("line",0));
+                call.getInt("scene",0),call.getInt("line",0))
+                .putExtra("manualPlayback",true);
             if (Build.VERSION.SDK_INT>=26) getContext().startForegroundService(intent);
             else getContext().startService(intent);
             call.resolve();

@@ -1,5 +1,6 @@
 import { fail, ok, type Result } from '../content/types';
 import { speak } from './tts';
+import { attachPlaybackGain } from './audioGain';
 
 // CR-11：本机音频播放。
 //
@@ -10,6 +11,7 @@ import { speak } from './tts';
 
 let current: HTMLAudioElement | null = null;
 let finishCurrent: (()=>void)|null=null;
+let releaseCurrentGain: (()=>void)|null=null;
 let generation=0;
 
 const audioSupported = (): boolean =>
@@ -20,6 +22,7 @@ export function cancelAudio(): void {
   const previous=current,finish=finishCurrent;
   current=null;finishCurrent=null;
   if(previous){try{previous.pause();}catch{/* 本机播放器已不可用 */}}
+  releaseCurrentGain?.();releaseCurrentGain=null;
   finish?.();
 
 }
@@ -31,23 +34,37 @@ export function playAudio(path: string): Promise<Result<null>> {
   return new Promise(resolve => {
     let settled = false;
     const el = new window.Audio(path);
+    const request = generation;
     current = el;
     const done = (r: Result<null>) => {
       if (settled) return;
       settled = true;
-      if (current === el) { current = null; finishCurrent=null; }
+      if (current === el) {
+        current = null; finishCurrent=null;
+        releaseCurrentGain?.();releaseCurrentGain=null;
+      }
       resolve(r);
     };
     finishCurrent=()=>done(ok(null));
     el.onended = () => done(ok(null));
     el.onerror = () => done(fail('UNSUPPORTED', '音频不可用，请按文字带领'));
-    try {
-      const p = el.play();
-      if (p && typeof p.catch === 'function')
-        p.catch(() => done(fail('UNSUPPORTED', '音频不可用，请按文字带领')));
-    } catch {
-      done(fail('UNSUPPORTED', '音频不可用，请按文字带领'));
-    }
+    void attachPlaybackGain(el).then(release => {
+      if (request !== generation || current !== el) { release(); done(ok(null)); return; }
+      releaseCurrentGain = release;
+      try {
+        const p = el.play();
+        if (p && typeof p.catch === 'function')
+          p.catch(() => done(fail('UNSUPPORTED', '音频不可用，请按文字带领')));
+      } catch {
+        done(fail('UNSUPPORTED', '音频不可用，请按文字带领'));
+      }
+    }).catch(() => {
+      // Gain setup is optional; retain the original playback path.
+      try {
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => done(fail('UNSUPPORTED', '音频不可用，请按文字带领')));
+      } catch { done(fail('UNSUPPORTED', '音频不可用，请按文字带领')); }
+    });
   });
 }
 

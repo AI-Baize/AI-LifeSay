@@ -21,6 +21,7 @@ import java.util.Calendar;
 public class ListeningAlarms extends BroadcastReceiver {
     static final String FIRE = "org.aibaize.lifesay.PLAY_SCHEDULE";
     private static final long LATE_LIMIT = 120_000;
+    private static final long DELIVERY_WINDOW = 5_000;
     private static final long VIBRATION_DURATION_MS = 10_000;
     private static final String TAG = "LifeSayAlarm";
     private static final String[] HOLIDAYS = {
@@ -121,11 +122,15 @@ public class ListeningAlarms extends BroadcastReceiver {
         AlarmManager alarm = c.getSystemService(AlarmManager.class);
         long previous = preferences(c).getLong("registeredAt",0);
         if (!permitted(c)) {
+            if (previous>0) cancel(c,alarm,alarmIntent(c,previous));
             preferences(c).edit().remove("registeredAt").apply();
+            Log.w(TAG,"Exact alarm access is disabled; saved plans are not registered");
             return;
         }
         long now = System.currentTimeMillis(), first = Long.MAX_VALUE;
-        if (refresh && previous>0 && now-previous<=LATE_LIMIT &&
+        // A PendingIntent can survive when the system alarm does not. Re-register future
+        // alarms on refresh, but keep an imminent broadcast from racing this UI update.
+        if (refresh && previous>0 && previous-now<=DELIVERY_WINDOW && now-previous<=LATE_LIMIT &&
             PendingIntent.getBroadcast(c,0,alarmIntent(c,previous),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_NO_CREATE)!=null) return;
         JSONArray plans = plans(c);
         for (int i=0; i<plans.length(); i++) {
@@ -146,7 +151,7 @@ public class ListeningAlarms extends BroadcastReceiver {
         PendingIntent show = PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),flags);
         try {
             alarm.setAlarmClock(new AlarmManager.AlarmClockInfo(first,show),pending);
-            preferences(c).edit().putLong("registeredAt",first).apply();
+            preferences(c).edit().putLong("registeredAt",first).commit();
             Log.i(TAG,"Registered alarm at "+first);
         } catch (SecurityException error) {
             preferences(c).edit().remove("registeredAt").apply();
@@ -162,6 +167,7 @@ public class ListeningAlarms extends BroadcastReceiver {
         JSONArray plans = plans(c);
         java.util.ArrayList<JSONObject> due = new java.util.ArrayList<>();
         java.util.LinkedHashSet<String> scenes = new java.util.LinkedHashSet<>();
+        JSONObject audioCaches = new JSONObject();
         boolean vibrate = false;
         int playCount = 1;
         for (int i=0; i<plans.length(); i++) {
@@ -169,7 +175,17 @@ public class ListeningAlarms extends BroadcastReceiver {
             if (plan == null || next(plan,at-1)!=at) continue;
             due.add(plan);
             JSONArray selected=plan.optJSONArray("scenes");
-            if (selected!=null) for (int j=0;j<selected.length();j++) scenes.add(selected.optString(j));
+            String cache = plan.optString("audioCache");
+            JSONObject tracks = plan.optJSONObject("cachedScenes");
+            if (selected!=null) for (int j=0;j<selected.length();j++) {
+                String scene = selected.optString(j);
+                if (scene.isEmpty()) continue;
+                scenes.add(scene);
+                if (!cache.isEmpty() && tracks != null && tracks.has(scene)) {
+                    try { audioCaches.put(scene,new JSONObject().put("cache",cache).put("scene",tracks.getInt(scene))); }
+                    catch (org.json.JSONException e) { Log.w(TAG,"Invalid saved listening audio reference",e); }
+                }
+            }
             vibrate |= plan.optBoolean("vibrate");
             playCount = Math.max(playCount, Math.max(1, Math.min(10, plan.optInt("playCount",1))));
             if ("once".equals(plan.optString("repeat"))) {
@@ -180,7 +196,8 @@ public class ListeningAlarms extends BroadcastReceiver {
         if (!scenes.isEmpty() && now-at <= LATE_LIMIT) {
             if (vibrate) vibrateForAlarm(c);
             Intent play = ListeningService.playIntent(c,new JSONArray(scenes),"immersion",0,0)
-                .putExtra("scheduledAt",at).putExtra("playCount",playCount);
+                .putExtra("scheduledAt",at).putExtra("playCount",playCount)
+                .putExtra("audioCaches",audioCaches.toString());
             try {
                 if (Build.VERSION.SDK_INT>=26) c.startForegroundService(play);
                 else c.startService(play);
@@ -230,5 +247,6 @@ public class ListeningAlarms extends BroadcastReceiver {
             }
         }
         store(c,plans);
+        Log.i(TAG,"Playback result "+status+" for alarm "+at);
     }
 }

@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from 'react';
+import { App as NativeApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { activities, contentVersion, findActivity, isMarket, makeGroup, modeNames, type Activity } from './catalog';
 import { localDate, localWeek, retained, useProductStore } from './store';
 import LearningPage from './LearningPage';
@@ -7,7 +9,9 @@ import { ParentDisclosure } from '../components/ParentDisclosure';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import Playway, { HomePlayways } from './HomePlayways';
 import { HomeGuide } from './HomePreferences';
+import { dismissTopModal } from './AppModal';
 import './product.css';
+import './ux-v21.css';
 
 const Legacy = import.meta.env.MODE !== 'market-free' && import.meta.env.MODE !== 'encrypted' && import.meta.env.MODE !== 'free' && import.meta.env.MODE !== 'release-prep' ? lazy(() => import('./LegacyBridge')) : null;
 const Evening = import.meta.env.MODE !== 'market-free' && import.meta.env.MODE !== 'encrypted' && import.meta.env.MODE !== 'free' && import.meta.env.MODE !== 'release-prep' ? lazy(() => import('./LegacyEvening')) : null;
@@ -19,7 +23,7 @@ const FormalCourseList = lazy(() => import('./FormalLearning').then(module => ({
 const FormalCourseScene = lazy(() => import('./FormalLearning').then(module => ({ default: module.FormalCourseScenePage })));
 const CourseAccess = import.meta.env.MODE === 'encrypted' ? lazy(() => import('../security/CourseAccess')) : null;
 const ages = ['0至未满2岁', '2至未满3岁', '3至未满4岁', '4至未满6岁', '6至未满9岁', '9至未满12岁', '12至未满15岁', '15至未满18岁', '18至22岁'];
-function Page({ title, children, hideTitle = false }: { title: string; children: ReactNode; hideTitle?: boolean }) { return <section><h1 className={hideTitle ? 'sr-only' : undefined} tabIndex={-1}>{title}</h1>{children}</section>; }
+function Page({ title, children }: { title: string; children: ReactNode }) { return <section><h1 tabIndex={-1}>{title}</h1>{children}</section>; }
 function Card({ activity }: { activity: Activity }) {
   return <Link className="product-card" to={`/learn/unit/${activity.id}`}><img src={activity.frames[0]?.image} alt={activity.title}/><div className="product-caption"><strong>{activity.title}</strong><span>1个活动</span></div></Link>;
 }
@@ -27,10 +31,18 @@ function Modes({ activity, group = [activity.id] }: { activity: Activity; group?
   const { pathname } = useLocation();
   return <div className="product-modes">{activity.modes.map(mode => <Link className="button-link" key={mode} state={{ returnTo: pathname }} to={`/learn/play/${activity.id}?mode=${mode}&group=${makeGroup(activity.id, group, mode).join(',')}`}>{modeNames[mode]}</Link>)}</div>;
 }
+function QuickLink({to,title,description}: {to:string;title:string;description:string}) {
+  const descriptionId = useId();
+  return <Link className="ux-entry" to={to} aria-label={title} aria-describedby={descriptionId}><span><strong>{title}</strong><small id={descriptionId}>{description}</small></span><span aria-hidden="true">›</span></Link>;
+}
 function Home() {
   const prefs = useProductStore(state => state.data.prefs);
+  const resume = useProductStore(state => state.data.experiences.find(e => e.endedAt === null && e.version === contentVersion && e.group.every(id => !!findActivity(id)) && !!findActivity(e.group[e.unit] ?? '')?.frames[e.frame]));
   if (!FormalCourseList) return <LegacyHome/>;
-  return <Page title="首页" hideTitle><HomeGuide/><Suspense fallback={<p>读取课程内容…</p>}><FormalCourseList key={prefs.age} embedded/></Suspense></Page>;
+  return <section className="ux-home" aria-labelledby="home-brand"><h1 id="home-brand" tabIndex={-1}>AI-LifeSay</h1><HomeGuide/>{resume && <section className="card ux-home-resume"><h2>继续上次</h2><p>{findActivity(resume.group[resume.unit] ?? '')?.title} · 第 {resume.frame + 1} 张</p><Link className="button-link primary" to={`/learn/play/${resume.group[0]}?mode=${resume.mode}&resume=${resume.id}`}>继续上次</Link></section>}<section className="ux-home-quick" aria-labelledby="home-quick-title"><h2 id="home-quick-title">今天想试什么</h2><div className="ux-shortcuts">
+    <QuickLink to="/learn?view=scenes" title="学一个生活场景" description="按主题找课程"/>
+    <QuickLink to="/listen" title="听一会儿" description="故事、韵律与定时"/>
+  </div></section><Suspense fallback={<p role="status">正在读取课程…</p>}><FormalCourseList key={prefs.age} embedded/></Suspense></section>;
 }function LegacyHome() {
   const d = useProductStore(s => s.data), location = useLocation();
   const [guideOpen, setGuideOpen] = useState(() => { try { return localStorage.getItem('aienglish-first-guide-v1') !== 'done'; } catch { return true; } });
@@ -92,11 +104,15 @@ function GroupEditor() {
     <p role="status">{message}</p><button className="primary" disabled={!ids.length} onClick={() => { if (useProductStore.getState().setGroup(ids)) navigate(`/learn/play/${ids[0]}?mode=child&group=${ids.join(',')}`); }}>保存并开始点读</button><p><Link to="/learn">取消并返回学习</Link></p>
   </Page>;
 }
-function Me() { return <Page title="我的" hideTitle><p>学习资料保存在这台设备，不需要账号。</p><h2>家长管理</h2><div className="product-menu"><Link to="/starting-point">听说与阅读起点</Link><Link to="/settings/weekly-goal">家长周目标</Link><Link to="/history/calendar">学习回顾</Link></div><h2>课程与设备</h2><div className="product-menu"><Link to="/settings/resources">课程资源与设备申请</Link>{CourseAccess && <Link to="/settings/course-access">课程授权</Link>}</div><h2>设置与帮助</h2><div className="product-menu"><Link to="/settings">设置</Link><Link to="/settings/help">家长帮助</Link><Link to="/about">关于与版本</Link></div></Page>; }
+function Me() { return <section className="me-hub" aria-label="我的"><p className="product-muted">学习资料保存在这台设备，不需要账号。</p><div className="me-lanes">
+  <section className="card"><h2>课程与设备</h2><div className="product-menu">{CourseAccess && <Link to="/settings/course-access">课程授权</Link>}<QuickLink to="/settings/resources" title="课程资源与设备申请" description="导入课包和许可、查看资源状态"/><QuickLink to="/settings/resources?view=request" title="设备申请" description="为本机生成申请，保存或私密分享"/> </div></section>
+  <section className="card"><h2>学习与家长</h2><div className="product-menu"><QuickLink to="/starting-point" title="听说与阅读起点" description="兴趣年龄与听、说、读分别设置"/><QuickLink to="/settings/weekly-goal" title="家长周目标" description="为这一周留一个小目标"/><QuickLink to="/history/calendar" title="学习回顾" description="查看这台设备的体验记录"/></div></section>
+  <section className="card"><h2>设置与帮助</h2><div className="product-menu"><QuickLink to="/settings" title="设置" description="自动播放、跟读停顿与记录"/><QuickLink to="/settings/data" title="本机数据说明" description="保存位置和清除数据的影响"/><QuickLink to="/settings/help" title="家长帮助" description="使用、离线与故障排查"/><QuickLink to="/about" title="关于与版本" description="已安装版本、运营与客服"/></div></section>
+</div></section>; }
 function StartingPoint() {
   const navigate = useNavigate(), prefs = useProductStore(s => s.data.prefs), [draft, setDraft] = useState(prefs), [saved, setSaved] = useState(false);
   const options = { listening: ['不确定，先体验', '熟悉现场词句', '能理解简短信息', '能跟随短故事'], speaking: ['不确定，先体验', '用熟悉词句回应', '简短来回交流', '几句连贯表达'], reading: ['不确定，先一起读', '看图和文字准备', '正在学字母音', '尝试自己读短句'] };
-  return <Page title="听说与阅读起点"><p>由家长描述，不是标准化测评。听懂、表达和读字分开，不按播放次数升级。</p><form onSubmit={e => { e.preventDefault(); if (useProductStore.getState().preferences(draft)) navigate('/me'); }}>
+  return <Page title="听说与阅读起点"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><p>由家长描述，不是标准化测评。听懂、表达和读字分开，不按播放次数升级。</p><form className="ux-panel ux-form" onSubmit={e => { e.preventDefault(); if (useProductStore.getState().preferences(draft)) navigate('/me'); }}>
     <label>兴趣年龄<select value={draft.age} onChange={e => { setDraft({ ...draft, age: e.target.value }); setSaved(false); }}>{ages.map((label, i) => <option key={i} value={`A${String(i).padStart(2, '0')}`}>{label}</option>)}</select></label>
     {(['listening', 'speaking', 'reading'] as const).map(key => <label key={key}>{{ listening: '听理解', speaking: '表达', reading: '文字与阅读' }[key]}<select value={draft[key]} onChange={e => { setDraft({ ...draft, [key]: e.target.value }); setSaved(false); }}>{options[key].map((label, i) => <option value={i === 0 ? 'unknown' : String(i)} key={i}>{label}</option>)}</select></label>)}
     <p>推荐依据是以上家长选择；现有候选材料尚未完成难度标注，不会自动评出RAZ、牛津或综合英语等级。</p><div className="row"><button className="primary">确认起点</button><Link to="/me">取消</Link></div>{saved && <p role="status">起点已保存在本机。</p>}</form>
@@ -106,41 +122,75 @@ function WeeklyGoal() {
   const navigate = useNavigate();
   const goals = useProductStore(s => s.data.goals), [week, setWeek] = useState(localWeek()), [draft, setDraft] = useState<string | null>(null), [notice, setNotice] = useState('');
   const value = draft ?? goals.find(g => g.week === week && retained(g))?.text ?? '';
-  return <Page title="家长周目标"><p>按周设置，不每天重复确认。最近一次保存起保留30天；旧目标时间不明时保留并标注。</p><label>选择这一周的任意一天<input type="date" value={week} onChange={e => { if (e.target.value) { setWeek(localWeek(new Date(`${e.target.value}T12:00:00`).getTime())); setDraft(null); setNotice(''); } }}/></label><p>本周从{week}（周一）开始。</p>
-    <label>这周想一起尝试什么<textarea maxLength={300} value={value} onChange={e => { setDraft(e.target.value); setNotice(''); }}/></label><p>{value.length}/300字</p><div className="row"><button className="primary" disabled={!value.trim()} onClick={() => { if (useProductStore.getState().saveGoal(week, value)) { setDraft(null); navigate('/me'); } }}>确认周目标</button><button onClick={() => { setDraft(null); navigate('/me'); }}>取消</button></div><p role="status">{notice}</p>
+  return <Page title="家长周目标"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><p>按周设置，不每天重复确认。最近一次保存起保留30天；旧目标时间不明时保留并标注。</p><section className="ux-panel ux-form" aria-label="填写周目标"><label>选择这一周的任意一天<input type="date" value={week} onChange={e => { if (e.target.value) { setWeek(localWeek(new Date(`${e.target.value}T12:00:00`).getTime())); setDraft(null); setNotice(''); } }}/></label><p>本周从{week}（周一）开始。</p>
+    <label>这周想一起尝试什么<textarea maxLength={300} value={value} onChange={e => { setDraft(e.target.value); setNotice(''); }}/></label><p>{value.length}/300字</p><div className="row"><button className="primary" disabled={!value.trim()} onClick={() => { if (useProductStore.getState().saveGoal(week, value)) { setDraft(null); navigate('/me'); } }}>确认周目标</button><button onClick={() => { setDraft(null); navigate('/me'); }}>取消</button></div><p role="status">{notice}</p></section>
     <h2>最近保存的周目标</h2>{goals.filter(g => retained(g)).sort((a, b) => b.week.localeCompare(a.week)).map(g => <article className="card" key={g.week}><h3>从{g.week}开始的一周</h3><p>{g.text}</p><p className="product-muted">{g.savedAt === null ? '旧记录保存时间未知，重新保存后按30天保留。' : `保留至${new Date(g.savedAt + 30 * 86400000).toLocaleString()}`}</p><button onClick={() => { if (window.confirm('删除这条周目标？不会删除体验或表现记录。')) useProductStore.getState().deleteGoal(g.week); }}>删除目标</button></article>)}
     {!goals.some(g => retained(g)) && <p>还没有保存的周目标。</p>}
   </Page>;
 }
 function Settings() {
   const p = useProductStore(s => s.data.prefs), store = useProductStore();
-  return <Page title="设置"><h2>学习播放</h2><label><input type="checkbox" checked={p.auto} onChange={e => store.preferences({ auto: e.target.checked })}/>进入带着做、点读、跟读时自动播放一次</label><p>带着做、点读和自己读手动翻页，前两种方式翻页后自动播放；跟读会自动接续，点击“暂停”可暂停，点“继续”接续。</p><label>跟读停顿<select value={p.echoPause} onChange={e => store.preferences({ echoPause: e.target.value as typeof p.echoPause })}><option value="short">短</option><option value="standard">标准</option><option value="long">长</option></select></label><p>跟读不使用麦克风，不录音、不评分。</p><h2>每日记录</h2><label><input type="checkbox" checked={p.daily} onChange={e => store.preferences({ daily: e.target.checked })}/>展示晚间记录入口</label><label>设备当地展示时间<input type="time" value={p.recordTime} onChange={e => store.preferences({ recordTime: e.target.value })}/></label><p>默认20:00。只有真实有效观察任务才提供表现记录，点读/跟读不生成待评分任务。不会发送系统通知。</p><p><Link to="/me">返回我的</Link></p></Page>;
+  return <Page title="设置"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><section className="ux-panel ux-form"><h2>学习播放</h2><label><input type="checkbox" checked={p.auto} onChange={e => store.preferences({ auto: e.target.checked })}/>进入带着做、点读、跟读时自动播放一次</label><p>带着做、点读和自己读手动翻页，前两种方式翻页后自动播放；跟读会自动接续，点击“暂停”可暂停，点“继续”接续。</p><label>跟读停顿<select value={p.echoPause} onChange={e => store.preferences({ echoPause: e.target.value as typeof p.echoPause })}><option value="short">短</option><option value="standard">标准</option><option value="long">长</option></select></label><p>跟读不使用麦克风，不录音、不评分。</p></section><section className="ux-panel ux-form"><h2>每日记录</h2><label><input type="checkbox" checked={p.daily} onChange={e => store.preferences({ daily: e.target.checked })}/>展示晚间记录入口</label><label>设备当地展示时间<input type="time" value={p.recordTime} onChange={e => store.preferences({ recordTime: e.target.value })}/></label><p>默认20:00。只有真实有效观察任务才提供表现记录，点读/跟读不生成待评分任务。不会发送系统通知。</p></section><QuickLink to="/settings/data" title="查看本机数据说明" description="了解这些设置保存在何处"/></Page>;
 }
 function History() {
   const d = useProductStore(s => s.data), [date, setDate] = useState(() => localDate());
   const list = d.experiences.filter(e => !date || e.localDate === date);
-  return <Page title="学习回顾"><p>这里记录体验事实，不表示已经掌握。</p><label>查看某天<input type="date" value={date} onChange={e => setDate(e.target.value)}/></label><button onClick={() => setDate('')}>全部日期</button>
+  return <Page title="学习回顾"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><p>这里记录体验事实，不表示已经掌握。</p><div className="ux-panel ux-history-filters"><div className="row" aria-label="回顾范围"><button aria-pressed={date===localDate()} onClick={() => setDate(localDate())}>今天</button><button aria-pressed={!date} onClick={() => setDate('')}>全部日期</button></div><label>查看某天<input type="date" value={date} onChange={e => setDate(e.target.value)}/></label></div>
     {list.map(e => <article key={e.id} className="card"><h2>{findActivity(e.group[e.unit] ?? '')?.title ?? '旧版本内容'}</h2><p>{e.localDate} · {modeNames[e.mode]} · {e.endedAt ? e.reason === 'group_done' ? '本组播放结束' : '已结束体验' : '可继续'}</p><p className="product-muted">第{e.frame + 1}张 · {e.timezone}。没有据此生成能力成绩。</p>{!e.endedAt && e.version === contentVersion && <Link to={`/learn/play/${e.group[0]}?mode=${e.mode}&resume=${e.id}`}>继续上次</Link>}</article>)}
     {!list.length && <p>还没有这个范围的体验记录。</p>}<h2>家长表现记录</h2><p>候选练习尚未接入正式观察合同，不提供独立／帮助后／暂未打分入口。</p>{Legacy && <Link to="/records">查看旧版本的活动与观察记录</Link>}<p><Link to="/me">返回我的</Link></p>
   </Page>;
 }
 function DataPage() { return <Page title="本机数据"><p>偏好、周目标和体验位置保存在这台设备。清除网站或应用数据可能丢失。</p><Link to="/me">返回我的</Link></Page>; }
 function Help() { return <Page title="家长帮助"><h2>如何开始</h2><p>首页可直接浏览免费场景，也可以调整起点。学习页展开大场景后进入小场景。带着做由家长引导；点读由孩子点击；跟读自动接续；自己读只在点击句子时发声。切换方式从首张开始，底部导航始终可用。</p><h2>没有声音怎么办</h2><p>检查设备音量并点喇叭重试。产品统一使用这台设备当前选定的本机英语声线；设备没有可用声线时会明确提示。听一听会按故事内容放慢语速并调整停顿和轻微语调。</p><h2>免费与付费交付</h2><p>{import.meta.env.MODE==='release-prep' ? (import.meta.env.VITE_GITHUB_RELEASE === '1' ? '本版内置30个免费场景，无需设备许可。后续开放的新增课程通过加密包和本机许可交付。' : '本地测试版保留原30免费场景。新增课程通过独立小级密文包与本机设备许可导入，授权后并入场景目录；请使用我的→课程资源与设备申请。') : CourseAccess ? '本版为独立加密验证版。请在我的→课程授权导出设备请求，由管理员核验权益后签发许可，再导入并下载课程。每个家长账号最多3个设备身份；已激活设备的课程无使用到期日。' : '本版没有付费解锁、兑换码或付费课程导入。付费资源独立交付；免费市场版不接受付费许可。'}</p><h2>家长说明</h2><p>支持方式只是文字建议，不需要选择才能开始。设备当地20:00可选记录，只针对真实可观察活动，不把点读或跟读当作能力成绩。</p><p><Link to="/me">返回我的</Link></p></Page>; }
-function About() { if (import.meta.env.MODE === 'release-prep') return <Page title="关于与版本"><p>{import.meta.env.VITE_FORMAL_TRUST_PREVIEW === '1' ? 'AI LifeSay 0.95 · 正式身份联测' : import.meta.env.VITE_GITHUB_RELEASE === '1' ? 'AI LifeSay 0.96' : import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL ? 'AI LifeSay ' + import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL + ' · 本地签发联测' : import.meta.env.VITE_LOCAL_REVIEW === '1031' ? 'AI LifeSay 1.2.1105-update-v3（1109）· 11.05内容基线更新测试版' : 'AI LifeSay 1.0.0'}</p><p>运营：AI白泽 · 客服：aibaize@yeah.net</p><p>免费内容：原有 C01、C02、C03 共30个场景，无需密钥。{import.meta.env.VITE_GITHUB_RELEASE !== '1' && '当前为本地准备版本，公开发行签审尚未完成。'}</p><p>首期面向3–6岁；0–22岁是衔接规划。学习资料默认保存在本机，清除应用数据可能丢失。系统和设备组件的行为需要在目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; return <Page title="关于与版本"><p>产品代码 PD-1.0 · 内容版本{contentVersion}</p><p>{isMarket ? '免费体验构建：C01、C02无需密钥；当前为本地预览，公开发行签审仍待完成。' : '内部候选构建：教学、语言、视觉、音频及家庭验证分别待完成。'}</p><p>首期3–6岁；0–22岁是衔接规划，并非已经拥有全龄课程。学习资料默认本机，跟读不采集声音，不接广告、支付或第三方营销SDK。</p><p>离线网页资源是否保留取决于部署环境；当前浏览器版本不承诺锁屏连续播放或永久缓存。完整离线包和客户端能力需要目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; }
+function About() { const [version,setVersion]=useState<string>(); useEffect(()=>{let active=true;if(Capacitor.isNativePlatform())void NativeApp.getInfo().then(info=>{if(active)setVersion(`${info.version}（${info.build}）`);}).catch(()=>{});return()=>{active=false;};},[]); if (import.meta.env.MODE === 'release-prep') return <Page title="关于与版本"><p>{version ? 'AI LifeSay ' + version : Capacitor.isNativePlatform() ? 'AI LifeSay · 读取应用版本' : import.meta.env.VITE_FORMAL_TRUST_PREVIEW === '1' ? 'AI LifeSay 0.95 · 正式身份联测' : import.meta.env.VITE_GITHUB_RELEASE === '1' ? 'AI LifeSay · 网页预览' : import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL ? 'AI LifeSay ' + import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL + ' · 本地签发联测' : import.meta.env.VITE_LOCAL_REVIEW === '1031' ? 'AI LifeSay 1.2.1105-update-v3（1109）· 11.05内容基线更新测试版' : 'AI LifeSay 1.0.0'}</p><p>运营：AI白泽 · 客服：aibaize@yeah.net</p><p>免费内容：原有 C01、C02、C03 共30个场景，无需密钥。{import.meta.env.VITE_GITHUB_RELEASE !== '1' && '当前为本地准备版本，公开发行签审尚未完成。'}</p><p>首期面向3–6岁；0–22岁是衔接规划。学习资料默认保存在本机，清除应用数据可能丢失。系统和设备组件的行为需要在目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; return <Page title="关于与版本"><p>产品代码 PD-1.0 · 内容版本{contentVersion}</p><p>{isMarket ? '免费体验构建：C01、C02无需密钥；当前为本地预览，公开发行签审仍待完成。' : '内部候选构建：教学、语言、视觉、音频及家庭验证分别待完成。'}</p><p>首期3–6岁；0–22岁是衔接规划，并非已经拥有全龄课程。学习资料默认本机，跟读不采集声音，不接广告、支付或第三方营销SDK。</p><p>离线网页资源是否保留取决于部署环境；当前浏览器版本不承诺锁屏连续播放或永久缓存。完整离线包和客户端能力需要目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; }
 function Missing() { return <Page title="这份内容暂不可用"><p>可能是旧链接或内容版本变化。</p><Link to="/learn">返回学习</Link></Page>; }
 function Compatibility() {
   if (Legacy) return <Suspense fallback={<p>读取旧版本资料…</p>}><Legacy/></Suspense>;
   return <Missing/>;
 }
+const scrollPositions = new Map<string, number>();
 function Shell() {
   const location = useLocation(), ready = useProductStore(s => s.ready), error = useProductStore(s => s.error), blocked = useProductStore(s => s.blocked);
-  const path = location.pathname;
-  const activeTab = path === '/today' || path === '/' || (path.startsWith('/courses/') && new URLSearchParams(location.search).get('origin') === 'home') ? 'home' : path.startsWith('/play/') || /^\/(learn|courses|stories|scenes|activity|themes)/.test(path) ? 'learn' : path.startsWith('/listen') ? 'listen' : 'me';
-  useEffect(() => { window.scrollTo(0, 0); document.querySelector<HTMLElement>('main h1')?.focus(); }, [location.pathname, location.search]);
+  const path = location.pathname, action = useNavigationType(), navigate = useNavigate();
+  const browse = ['/today','/learn','/listen','/me','/courses'].includes(path);
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = NativeApp.addListener('backButton', ({ canGoBack }) => {
+      const focused = document.activeElement;
+      if (document.documentElement.classList.contains('ime-visible') && focused instanceof HTMLElement) { focused.blur(); return; }
+      if (dismissTopModal()) return;
+      if (!window.dispatchEvent(new Event('lifesay-android-back', {cancelable:true}))) return;
+      if (canGoBack) navigate(-1);
+      else if (path !== '/today') navigate('/today', {replace:true});
+      else void NativeApp.minimizeApp();
+    });
+    return () => { void handle.then(listener => listener.remove()); };
+  }, [navigate, path]);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const fit = () => {
+      const el = document.activeElement;
+      const editable = el instanceof HTMLElement && el.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]),[contenteditable=true]');
+      document.documentElement.classList.toggle('ime-visible', !!editable && !!viewport && viewport.scale === 1 && window.innerHeight - viewport.height > 100);
+    };
+    viewport?.addEventListener('resize', fit);
+    document.addEventListener('focusin', fit);
+    document.addEventListener('focusout', fit);
+    return () => { viewport?.removeEventListener('resize', fit); document.removeEventListener('focusin', fit); document.removeEventListener('focusout', fit); };
+  }, []);
+  const activeTab = path === '/today' || path === '/' || (path.startsWith('/courses/') && new URLSearchParams(location.search).get('origin') === 'home') ? 'home' : path.startsWith('/play/') || path.startsWith('/licensed/') || /^\/(learn|courses|stories|scenes|activity|themes)/.test(path) ? 'learn' : path.startsWith('/listen') ? 'listen' : 'me';
+  useEffect(() => {
+    const save = () => { if (browse) scrollPositions.set(path, window.scrollY); };
+    const restore = browse && (action === 'POP' || scrollPositions.has(path)) ? scrollPositions.get(path) ?? 0 : 0;
+    window.scrollTo(0, restore);
+    const frame = requestAnimationFrame(() => { if (restore) window.scrollTo(0, restore); document.querySelector<HTMLElement>('main h1')?.focus({preventScroll:true}); });
+    window.addEventListener('scroll', save, {passive:true});
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', save); };
+  }, [path, action, browse]);
   if (!ready) return <main><p>读取本机资料…</p></main>;
   return <><main className="product-main">
-    {error && <div role="alert" className="product-error"><p>{error}</p>{blocked && <div className="row"><button onClick={() => useProductStore.getState().load()}>重新读取</button><button onClick={() => useProductStore.getState().exportData()}>导出原始备份</button></div>}</div>}
-    {blocked ? <p>请保留备份后处理本机数据；当前已暂停写入。</p> : <Routes>
+    {error && !blocked && <div role="alert" className="product-error"><p>{error}</p></div>}
+    {blocked ? <section className="ux-panel ux-recovery" aria-labelledby="recovery-title"><h1 tabIndex={-1} id="recovery-title">本机资料暂不可读</h1><p role="alert"><strong>已暂停写入。</strong> {error || '请先保留原始备份。'}</p><p>不要先清除本机资料。重新读取不会重建设备身份。</p><div className="row"><button className="primary" onClick={() => useProductStore.getState().exportData()}>导出原始备份</button><button onClick={() => useProductStore.getState().load()}>重新读取</button></div><details><summary>查看帮助</summary><p>保留导出的原始备份，再联系支持核查。不要把包含个人资料的原始文件发到公开聊天。</p></details></section> : <Routes>
       <Route path="/" element={<Navigate to="/today" replace/>}/><Route path="/boot" element={<Navigate to="/today" replace/>}/><Route path="/welcome" element={<Navigate to="/today" replace/>}/>
       <Route path="/play/:playId" element={<Suspense fallback={<p>读取玩法…</p>}><Playway/></Suspense>}/><Route path="/today" element={<Home/>}/><Route path="/learn" element={<Learn/>}/><Route path="/explore" element={<Navigate to="/learn" replace/>}/>
       {FormalCourseList && <Route path="/courses" element={<Suspense fallback={<p>读取首期课程…</p>}><FormalCourseList/></Suspense>}/>}
@@ -158,34 +208,6 @@ function Shell() {
 }
 export default function ProductApp() {
   useEffect(() => { useProductStore.getState().load(); const sync = (e: StorageEvent) => { if (e.key === 'aienglish-product-v1') useProductStore.getState().load(); }; window.addEventListener('storage', sync); return () => window.removeEventListener('storage', sync); }, []);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    let fullHeight = viewport?.height ?? window.innerHeight;
-    const update = () => {
-      const active = document.activeElement;
-      const editing = active instanceof HTMLTextAreaElement ||
-        (active instanceof HTMLInputElement && !['checkbox','radio','file','button','submit','range','date','time'].includes(active.type)) ||
-        (active instanceof HTMLElement && active.isContentEditable);
-      const height = viewport?.height ?? window.innerHeight;
-      if (!editing) fullHeight = height;
-      document.body.classList.toggle('keyboard-open', editing && fullHeight - height > 120);
-    };
-    const orientation = () => { fullHeight = viewport?.height ?? window.innerHeight; update(); };
-    const focusOut = () => { window.setTimeout(update,0); };
-    document.addEventListener('focusin',update);
-    document.addEventListener('focusout',focusOut);
-    viewport?.addEventListener('resize',update);
-    window.addEventListener('resize',update);
-    window.addEventListener('orientationchange',orientation);
-    return () => {
-      document.removeEventListener('focusin',update);
-      document.removeEventListener('focusout',focusOut);
-      viewport?.removeEventListener('resize',update);
-      window.removeEventListener('resize',update);
-      window.removeEventListener('orientationchange',orientation);
-      document.body.classList.remove('keyboard-open');
-    };
-  }, []);
   return <ErrorBoundary><HashRouter><Shell/></HashRouter></ErrorBoundary>;
 }
 

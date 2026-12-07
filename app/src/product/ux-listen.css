@@ -1,0 +1,42 @@
+
+.ux-listen-actions { gap:.6rem; margin-block:.7rem; }
+.ux-listen-actions > * { flex:1 1 7.5rem; text-align:center; }
+.ux-listen-transport { gap:.5rem; flex-wrap:wrap; }
+.ux-listen-transport > button { flex:1 1 5rem; }
+.ux-listen-player-status { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; color:#37584b; margin-block:.5rem; font-size:.875rem; }
+.ux-listen-cover { aspect-ratio:4/3; width:100%; display:grid; place-items:center; overflow:hidden; border-radius:.8rem; background:#f1f7f2; }
+.ux-listen-cover img { width:100%; height:100%; object-fit:contain; }
+.ux-listen-catalog-status { margin-block:1rem; }
+
+
+/* V2.1: browsing and playback are separate views. */
+.ux-listen-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 22px}
+.ux-listen-actions>a,.ux-listen-actions>button{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:8px 6px;white-space:normal;text-align:center;background:#eaf2fa!important;color:#244e61!important;border:1px solid #cadde8!important;border-radius:12px}
+.ux-listen-home .listen-kind-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;padding:4px;border:1px solid var(--product-border);border-radius:16px;gap:4px;margin:0 0 12px}
+.ux-listen-home .listen-kind-tabs button{min-width:0;min-height:48px;padding:6px 3px;border:0;white-space:normal;background:transparent}
+.ux-listen-home .listen-kind-tabs button[aria-pressed=true]{background:var(--product-brand-dark);color:#fff}
+.ux-listen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ux-listen-catalog-group{margin-block:16px 24px}
+.ux-listen-grid .listen-scene-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;border-color:var(--product-border);padding:0;overflow:hidden}
+.ux-listen-grid .listen-scene-card strong,.ux-listen-grid .listen-scene-card small{padding:0 10px;text-align:start;overflow-wrap:anywhere}
+.ux-listen-grid .listen-scene-card strong{padding-block:9px}
+.ux-listen-grid .listen-scene-card small{padding-bottom:9px;margin-top:auto;color:#526879}
+.ux-listen-grid .ux-listen-cover{width:100%;border-radius:0;margin:0}
+.ux-listen-recent>button{width:100%;display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;min-height:58px}
+.ux-listen-recent small,.ux-listen-detail .listen-queue summary small{display:block;color:#526879}
+.ux-listen-icon{color:var(--product-brand-dark)}
+.ux-listen-detail .listen-player{margin-top:4px}
+.ux-listen-detail .listen-player h2{margin-block:0 10px}
+.ux-listen-detail .listen-queue summary{padding-block:7px;min-height:48px}
+.ux-listen-detail .listen-course-story .listen-queue{margin-top:16px}
+@media(min-width:680px){.ux-listen-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:280px){.ux-listen-grid,.ux-listen-actions{grid-template-columns:1fr}}
+
+.listen-scene-modal{position:fixed}
+.listen-scene-modal .ux-picker-close{position:absolute;top:7px;right:12px;margin:0;padding:0;min-width:48px;min-height:48px;font-size:1.35rem}
+.listen-scene-modal .listen-picker-header{padding-inline-end:68px}
+.listen-scene-modal .ux-picker-filters{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+.listen-scene-modal .ux-picker-filters button{font-size:.875rem;margin:0;min-height:48px}
+.listen-scene-modal .ux-picker-filters button[aria-pressed=true]{background:var(--product-brand-dark);color:#fff}
+.listen-scene-modal .listen-text-option{min-height:48px}
+.listen-scene-modal .listen-text-option small{display:block;font-size:.8125rem;font-weight:400;color:#526879}

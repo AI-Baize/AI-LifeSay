@@ -119,7 +119,7 @@ public class DeviceApplicationPlugin extends Plugin {
                 request.put("key_algorithm","RSA-2048-SPKI");
                 JSObject capabilities=new JSObject();
                 capabilities.put("license_protocols",new org.json.JSONArray().put("lifesay-license-v4").put("lifesay-license-v3"));
-                capabilities.put("runtime_schemas",new org.json.JSONArray().put("lifesay-runtime-v1").put("lifesay-runtime-v2"));
+                capabilities.put("runtime_schemas",new org.json.JSONArray().put("lifesay-runtime-v1").put("lifesay-runtime-v2").put("lifesay-runtime-v3"));
                 request.put("capabilities",capabilities);
                 if(request.toString().getBytes(StandardCharsets.UTF_8).length>16384)throw new Exception("Request exceeds size limit");
             }
