@@ -7,9 +7,9 @@
 我想解决的问题很具体：家长有了绘本、动画和音频，仍可能不知道怎样和孩子一起用。AI LifeSay把生活场景、英文对话和成人引导交流放在一起，帮助家庭开始一次活动，也为生活中下一次使用留下线索。
 > **AI LifeSay 0.97** 提供 30 个免费生活场景，无需邀请码或付费激活。新增课程按实际资源和交付安排提供。
 
-<img width="300" height="680" alt="ffaa3442bd9169517683818e4d49cb2c" src="https://github.com/user-attachments/assets/4d9a6c45-2430-44a1-8690-b904401ac25a" />
-<img width="300" height="680"  alt="510f4824c3363d2fc8b4194287ec90f9" src="https://github.com/user-attachments/assets/29d3916b-c13c-4bd5-8cde-8a08a6033c74" />
-<img width="300" height="680" alt="ea65ce98bdb1dfcef47454e26b551867" src="https://github.com/user-attachments/assets/432d5978-cf90-48ab-b90b-3e8941756256" />
+<img width="280" height="600" alt="ffaa3442bd9169517683818e4d49cb2c" src="https://github.com/user-attachments/assets/4d9a6c45-2430-44a1-8690-b904401ac25a" />
+<img width="280" height="600" alt="510f4824c3363d2fc8b4194287ec90f9" src="https://github.com/user-attachments/assets/29d3916b-c13c-4bd5-8cde-8a08a6033c74" />
+<img width="280" height="600" alt="ea65ce98bdb1dfcef47454e26b551867" src="https://github.com/user-attachments/assets/432d5978-cf90-48ab-b90b-3e8941756256" />
 
 
 ## 下载 Android 安装包
