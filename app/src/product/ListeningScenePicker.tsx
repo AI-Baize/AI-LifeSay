@@ -83,7 +83,7 @@ export function ListeningScenePicker({ groups, labels, selected, onConfirm, onCa
                 ref={input => { if (input) input.indeterminate = checkedCount > 0 && checkedCount < ids.length; }}
                 onChange={event => toggleScenes(ids, event.currentTarget.checked)}/>
             </label>}
-            {visible.map(scene => <label key={scene.scene_id} className="listen-text-option listen-text-subscene"><span className="listen-subscene-title">{sceneName(scene)}{draft.includes(scene.scene_id) && <small className="listen-subscene-selected" aria-hidden="true">已选</small>}</span>
+            {visible.map(scene => <label key={scene.scene_id} className="listen-text-option listen-text-subscene"><span className="listen-subscene-title">{sceneName(scene)}</span>
               <input type="checkbox" aria-label={sceneName(scene)} checked={draft.includes(scene.scene_id)} onChange={event => toggleScenes([scene.scene_id], event.currentTarget.checked)}/>
             </label>)}</>}
           </div>;

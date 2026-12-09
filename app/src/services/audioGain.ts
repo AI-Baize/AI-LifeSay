@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 /**
- * Adds the requested 1.5x amplitude boost to HTML media playback when Web Audio
+ * Doubles the previous HTML playback gain before its existing peak compressor when Web Audio
  * is available. Native Android listening has its own LoudnessEnhancer path.
  * Browsers which cannot start an AudioContext keep the original direct output.
  */
@@ -19,13 +19,19 @@ type MediaRoute = {
 let context: AudioContext | null = null;
 const routes = new WeakMap<HTMLMediaElement, MediaRoute>();
 const noop = () => {};
+const playbackMultiplier = 2;
+
+export function mediaPlaybackGain(current = 0, max = 0): number {
+  const previousGain = max > 0 && current / max >= 0.8 ? 2 : 1.5;
+  return previousGain * playbackMultiplier;
+}
 const volumePlugin = registerPlugin<{ getMediaVolume(): Promise<{ current: number; max: number }> }>('LifeSayVolume');
 
 async function updateAndroidGain(route: MediaRoute): Promise<void> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
   try {
     const { current, max } = await volumePlugin.getMediaVolume();
-    if (route.connected && max > 0) route.gain.gain.value = current / max >= 0.8 ? 2 : 1.5;
+    if (route.connected && max > 0) route.gain.gain.value = mediaPlaybackGain(current, max);
   } catch { /* Preserve the existing gain if volume state is unavailable. */ }
 }
 
@@ -42,7 +48,7 @@ function getContext(): AudioContext | null {
   }
 }
 
-/** Attach a 1.5 gain route; callers must invoke the returned release on finish. */
+/** Attach a gain and peak-compression route; callers must invoke the returned release on finish. */
 export async function attachPlaybackGain(media: HTMLMediaElement): Promise<() => void> {
   const ctx = getContext();
   if (!ctx) return noop;
@@ -69,7 +75,7 @@ export async function attachPlaybackGain(media: HTMLMediaElement): Promise<() =>
         limiter: ctx.createDynamicsCompressor(),
         connected: false,
       };
-      route.gain.gain.value = 1.5;
+      route.gain.gain.value = mediaPlaybackGain();
       route.limiter.threshold.value = -1.5;
       route.limiter.knee.value = 0;
       route.limiter.ratio.value = 10;

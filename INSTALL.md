@@ -1,8 +1,8 @@
 # Android 安装与使用
 
-1. 从 [GitHub Release 下载 AI LifeSay 0.97 APK](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.97)。核对文件名和发行记录给出的 SHA-256。
+1. 从 [GitHub Release 下载 AI LifeSay 0.97.4 APK](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.97.4)。核对文件名和发行记录给出的 SHA-256。
 2. 在 Android 手机打开 APK。若系统要求授权安装来源，只为本次使用的下载器或文件管理器授权，安装完可在系统设置中撤回。
-3. 打开 AI LifeSay，确认版本为 0.97（1175）。可从首页或「学习」进入内置免费场景，从「听一听」选择一个或多个场景。
+3. 打开 AI LifeSay，确认版本为 0.97.4（1180）。可从首页或「学习」进入内置免费场景，从「听一听」选择一个或多个场景。
 4. 更新时直接安装同一发行签名的新版。若提示签名冲突或版本较低，请先保存错误提示并联系支持。卸载或清除数据可能导致本机记录和设备许可失效。
 
 免费课程已经包含在 APK 内。更多课程按实际交付说明获取。联系客服时，请提供应用版本、Android 版本、手机型号及必要的错误信息。请遮盖儿童及账户资料。

@@ -16,6 +16,7 @@ export interface ListeningPlan {
   lastAt?: number;
   audioCache?: string;
   cachedScenes?: Record<string,number>;
+  cachedSceneTitles?: Record<string,string>;
   lastStatus?: 'triggered' | 'played' | 'missed' | 'failed';
 }
 
@@ -25,6 +26,9 @@ interface Plans {
   registeredAt: number;
 }
 
+type CachedScene = {cache:string;scene:number;speed:number;title?:string};
+type NativeStart = { scenes:string[];kind:ListeningKind;scene:number;line:number;positionMs?:number };
+export type NativeListeningStatus = {status?: 'playing'|'paused'|'complete'|'error'|'idle'; identity?:string;kind?:ListeningKind;scene?:number;line?:number;positionMs?:number;manual?:boolean};
 export const androidListening = Capacitor.getPlatform() === 'android';
 export const listeningNative = registerPlugin<{
   list(): Promise<Plans>;
@@ -35,9 +39,10 @@ export const listeningNative = registerPlugin<{
   alarmPermission(): Promise<void>;
   calendar(options: { request: boolean }): Promise<{ granted: boolean; names: string[] }>;
   addToCalendar(options: { at: number; title: string }): Promise<void>;
-  play(options: { scenes: string[]; kind: ListeningKind; scene: number; line: number }): Promise<void>;
+  play(options: NativeStart & {cache?:string;caches?:Record<string,CachedScene>}): Promise<void>;
+  seek(options: {scene:number;line:number;positionMs?:number}): Promise<void>;
   control(options: { action: 'pause' | 'resume' | 'stop' }): Promise<void>;
-  status(): Promise<{ status?: 'playing' | 'paused' | 'complete' | 'error' | 'idle'; identity?: string; kind?: ListeningKind; scene?: number; line?: number }>;
+  status(): Promise<NativeListeningStatus>;
 }>('LifeSayListening');
 
 /** The web vault authorizes each clip first. Only the device-sealed snapshot is used in the background. */
@@ -48,7 +53,8 @@ export async function saveListeningPlan(plan: ListeningPlan,index?: CourseIndex 
   const {isLicensedAsset,licensedAudioBytes} = await import('../security/licensedAsset');
   const cache = crypto.randomUUID();
   const cachedScenes: Record<string,number> = Object.create(null);
-  const queue = {...plan, audioCache: '', cachedScenes};
+  const cachedSceneTitles: Record<string,string> = Object.create(null);
+  const queue = {...plan, audioCache: '', cachedScenes,cachedSceneTitles};
   try {
     for (const id of plan.scenes) {
       const scene = index.scenes.find(row => row.scene_id === id);
@@ -76,11 +82,56 @@ export async function saveListeningPlan(plan: ListeningPlan,index?: CourseIndex 
         } finally { bytes.fill(0); }
       }
       cachedScenes[id] = sceneSlot;
+      cachedSceneTitles[id] = scene.title;
       queue.audioCache = cache;
     }
     return await listeningNative.save({plan:queue});
   } catch (error) {
     await listeningNative.discardCache({cache}).catch(() => undefined);
     throw error;
+  }
+}
+
+
+export type ManualAudioScene = { id:string; speed:number; title?:string; assets:() => Promise<string[]> };
+let requestGeneration=0;
+/** Same app-private, device-sealed cache as schedules; manual ownership ends with its native player. */
+export async function startManualListening(start:NativeStart, protectedScenes:ManualAudioScene[] = [], current=()=>true) {
+  const generation=++requestGeneration;
+  const alive=()=>generation===requestGeneration && current();
+  const caches:Record<string,CachedScene>=Object.create(null);
+  const cache=protectedScenes.length ? crypto.randomUUID() : undefined;
+  let handedOff=false;
+  try {
+    if (cache) {
+      const {encryptedCourses,decryptCourseFile} = await import('../security/courseVault');
+      const {isLicensedAsset,licensedAudioBytes} = await import('../security/licensedAsset');
+      for (const [scene,entry] of protectedScenes.entries()) {
+        if (!alive()) return false;
+        const assets=await entry.assets();
+        if (!assets.length || assets.length>500 || assets.some(value=>!value)) throw Error('所选场景没有可在后台播放的录制音频。');
+        for (const [line,asset] of assets.entries()) {
+          if (!alive()) return false;
+          const path=formalPackageBase+asset;
+          const bytes=isLicensedAsset(path) ? await licensedAudioBytes(path) :
+            encryptedCourses ? new Uint8Array((await decryptCourseFile('formal-v1.1/'+asset)).bytes) :
+            await (async()=>{const r=await fetch(path);if(!r.ok)throw Error('无法读取音频。');return new Uint8Array(await r.arrayBuffer());})();
+          try {
+            if (!alive()) return false;
+            if (bytes.byteLength>8*1024*1024) throw Error('单条音频过大，暂不能后台播放。');
+            const chunks:string[]=[];
+            for(let i=0;i<bytes.length;i+=0x6000) chunks.push(String.fromCharCode(...bytes.subarray(i,i+0x6000)));
+            await listeningNative.cacheClip({cache,scene,line,data:btoa(chunks.join(''))});
+          } finally {bytes.fill(0);}
+        }
+        caches[entry.id]={cache,scene,speed:entry.speed,...(entry.title ? {title:entry.title} : {})};
+      }
+    }
+    if (!alive()) return false;
+    await listeningNative.play({...start,...(cache ? {cache,caches} : {})});
+    handedOff=true;
+    return true;
+  } finally {
+    if (cache && !handedOff) await listeningNative.discardCache({cache}).catch(()=>undefined);
   }
 }

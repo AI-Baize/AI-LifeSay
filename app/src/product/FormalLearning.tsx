@@ -1,5 +1,4 @@
-import {ParentMedia} from './ParentMedia';
-import {ChoicePractice} from './ChoicePractice';
+import {defaultSceneRoute} from './sceneRoute';
 import {SpecialtyReader} from './SpecialtyReader';
 import {SceneWordCards} from './SceneWordCards';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -43,11 +42,10 @@ function saveDirectoryAnchor(anchor: DirectoryAnchor) {
 }
 
 const noInterests:string[]=[];
-const branchNames: Record<string, string> = { common: '共同开场', cat: '猫', dog: '狗', bird: '鸟', yes: '愿意', no: '暂不分享' };
 const modes = [
   { id: 'parent', label: '带着做' },
-  { id: 'child', label: '点读' },
   { id: 'echo', label: '跟读' },
+  { id: 'child', label: '点读' },
   { id: 'read', label: '自己读' }
 ] as const;
 
@@ -82,6 +80,21 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(restore); });
     return () => {cancelAnimationFrame(first);cancelAnimationFrame(second);};
   }, [index, returnPoint]);
+  const directoryAssets = useMemo(() => {
+    const entries = new Map<string, {count: number; cover?: string}>();
+    for (const frame of index?.event_frames ?? []) {
+      const entry = entries.get(frame.scene_id) ?? {count: 0};
+      entry.count++;
+      if (!entry.cover && frame.image) entry.cover = frame.image;
+      entries.set(frame.scene_id, entry);
+    }
+    const words = new Map<string, string[]>();
+    for (const card of index?.word_cards ?? []) for (const id of card.source_scenes) {
+      const list = words.get(id) ?? [];
+      list.push(card.word_en); words.set(id, list);
+    }
+    return {entries, words};
+  }, [index]);
   const age = useProductStore(state => state.data.prefs.age);
   const interests=useProductStore(state=>state.data.prefs.interests??noInterests);
   const [previewAge, setPreviewAge] = useState(() => returnPoint?.previewAge ?? false);
@@ -103,7 +116,7 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
   const matches = ageScenes.filter(scene => eligibleGroups.includes(scene.category) && (!search || [
     scene.title, scene.scene_id, scene.licensed_level_id ?? '', index.groups[scene.category] ?? '',
     ...(scene.segmented?.search ?? scene.dialogue_lines.flatMap(line => [line.text_en, line.text_zh ?? ''])),
-    ...index.word_cards.filter(card => card.source_scenes.includes(scene.scene_id)).map(card => card.word_en),
+    ...(directoryAssets.words.get(scene.scene_id) ?? []),
   ].some(value => value.toLocaleLowerCase().includes(search))));
   const sceneQuery = new URLSearchParams();
   if (embedded) sceneQuery.set('origin', 'home');
@@ -127,7 +140,8 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
       const scenes = group === 'T07' ? orderDailyFlow(matchingScenes) : matchingScenes;
       if (!scenes.length) return null;
       const cards = <div className="formal-grid ux-scene-cards">{scenes.map(scene => {
-          const cover = index.event_frames.find(frame => frame.scene_id === scene.scene_id)?.image;
+          const assets = directoryAssets.entries.get(scene.scene_id);
+          const cover = assets?.cover;
           const state = { courseReturn: { pathname, search: location.search, sceneId: scene.scene_id, group, historyKey: location.key } };
           return <Link id={`course-card-${scene.scene_id}`} className="formal-card" key={scene.scene_id} to={`/courses/${scene.scene_id}${sceneSuffix}`} state={state}
             onClick={event => {
@@ -135,16 +149,16 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
               const open = Array.from(directory.current?.querySelectorAll<HTMLDetailsElement>('details[data-course-group][open]') ?? []);
               saveDirectoryAnchor({ ...state.courseReturn, groups: open.map(item => item.dataset.courseGroup!), top: event.currentTarget.getBoundingClientRect().top, scrollY:window.scrollY, previewAge });
             }}>
-            <div className="ux-learning-art">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy"/>}</div>
+            <div className="ux-learning-art">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</div>
             <span className="formal-card-title">{scene.title}</span>
-            <span className="formal-card-meta">{scene.segmented?.frames ?? index.event_frames.filter(frame => frame.scene_id === scene.scene_id).length}张图 · {scene.segmented?.lines ?? scene.dialogue_lines.length}句{scene.licensed_level_id ? ' · 已授权' : ''}</span>
+            <span className="formal-card-meta">{scene.segmented?.frames ?? assets?.count ?? 0}张图 · {scene.segmented?.lines ?? scene.dialogue_lines.length}句</span>
           </Link>;
         })}</div>;
       {
         const first = scenes[0]!;
-        const cover = index.event_frames.find(frame => frame.scene_id === first.scene_id)?.image;
+        const cover = directoryAssets.entries.get(first.scene_id)?.cover;
         const groupTitle = index.groups[group] ?? first.category_title ?? '课程主题';
-        return <details key={`${group}:${search}`} data-course-group={group} className="course-group" open={search ? true : undefined}><summary><span className="ux-directory-cover" aria-hidden="true">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy"/>}</span><span className="course-group-caption"><strong>{/^[CT]\d{2}$/.test(group) && groupTitle !== group ? `${group} · ` : ''}{groupTitle}</strong><span>{scenes.length}个小场景</span><DisclosureCue/></span></summary><div className="course-group-body">{cards}<button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起小场景</button></div></details>;
+        return <details key={`${group}:${search}`} data-course-group={group} className="course-group" open={search ? true : undefined}><summary><span className="ux-directory-cover" aria-hidden="true">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</span><span className="course-group-caption"><strong>{/^[CT]\d{2}$/.test(group) && groupTitle !== group ? `${group} · ` : ''}{groupTitle}</strong><span>{scenes.length}个小场景</span><DisclosureCue/></span></summary><div className="course-group-body">{cards}<button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起小场景</button></div></details>;
       }
     })}
     {!matches.length && <p role="status">{search ? '没有找到匹配的课程。可以清除搜索或换一个词。' : '当前筛选下暂无可用场景。'}{scope !== 'all' && <> <button onClick={() => setFilter('scope','')}>查看全部类型</button></>}</p>}
@@ -178,12 +192,12 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   const branchIds = useMemo(() => [...new Set(allFrames.map(frame => frame.branch_id).filter(id => !['common-close', 'common-end'].includes(id)))], [allFrames]);
   const defaultBranch = branchIds.find(id => id !== 'common') ?? branchIds[0] ?? 'common';
   const activeBranch = branchIds.includes(requestedBranch ?? '') ? requestedBranch! : defaultBranch;
-  const frames = useMemo(() => {
-    if (branchIds.every(id => id === 'common')) return allFrames;
-    return allFrames.filter(frame => ['common', activeBranch, 'common-close', 'common-end'].includes(frame.branch_id));
-  }, [activeBranch, allFrames, branchIds]);
+  const graph = scene?.segmented?.profile === 'lifesay-runtime-v3';
+  const frames = useMemo(() => defaultSceneRoute(graph || branchIds.every(id => id === 'common')
+    ? allFrames
+    : allFrames.filter(frame => ['common', activeBranch, 'common-close', 'common-end'].includes(frame.branch_id)), graph),
+  [activeBranch, allFrames, branchIds, graph]);
   const [frameIndex, setFrameIndex] = useState(0);
-  const [history, setHistory] = useState<number[]>([]);
   const mode = modes.some(item => item.id === requestedMode) ? requestedMode! : 'parent';
   const [activeLine, setActiveLine] = useState('');
   const [playing, setPlaying] = useState(false);
@@ -194,13 +208,14 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   const [paused, setPaused] = useState(false);
   const autoStarted = useRef(false);
   const frame = frames[frameIndex];
+  const isLastFrame = frameIndex === frames.length - 1;
   const resolveLine = useCallback((id: string) => { const line = scene?.dialogue_lines.find(item => item.line_id === id); const variant = line?.branch_variants?.find(item => item.branch_id === activeBranch); return line && variant ? { ...line, ...variant } : line; }, [activeBranch, scene]);
   const lines = useMemo(() => frame ? frame.line_ids.map(resolveLine).filter((line): line is FormalLine => Boolean(line)) : [], [frame, resolveLine]);
   useEffect(() => { if (scene && frame) onVisit(); }, [scene, frame, onVisit]);
   const wordCards = useMemo(() =>
     index?.word_cards.filter(card => card.source_scenes.includes(sceneId) &&
-      (card.reveal !== 'parent_after_demo' || (frame?.next === null && demonstratedFrame === frame.event_frame_id))) ?? [],
-    [demonstratedFrame, frame, index, sceneId]);
+      (card.reveal !== 'parent_after_demo' || (isLastFrame && frame && demonstratedFrame === frame.event_frame_id))) ?? [],
+    [demonstratedFrame, frame, index, isLastFrame, sceneId]);
   const dialogueForCards = useMemo(() => scene?.dialogue_lines.flatMap(line =>
     [line.text_en, ...(line.branch_variants ?? []).map(variant => variant.text_en)]) ?? [], [scene]);
 
@@ -263,13 +278,13 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
     void playFrame(frame);
   }, [frame, index, mode, playFrame, prefs.auto, scene]);
   useEffect(() => {
-    if (scene?.specialty || mode !== 'echo' || !frameComplete || playing || frame?.choices || (scene?.segmented?.profile === 'lifesay-runtime-v3' ? typeof frame?.next !== 'number' : frameIndex >= frames.length - 1)) return;
+    if (scene?.specialty || mode !== 'echo' || !frameComplete || playing || isLastFrame) return;
     const wordCount = lines.reduce((sum, line) => sum + line.text_en.trim().split(/\s+/).length, 0);
     const delay = autoAdvanceDelay(wordCount);
     let alive = true; const token = player.token;
-    void player.wait(delay, token).then(ok => { if (ok && alive) { const nextIndex = scene?.segmented?.profile === 'lifesay-runtime-v3' ? frame!.next! : frameIndex + 1; setHistory(h => [...h, frameIndex]); setFrameIndex(nextIndex); void playFrame(frames[nextIndex]); } });
+    void player.wait(delay, token).then(ok => { if (ok && alive) { const nextIndex = frameIndex + 1; setFrameIndex(nextIndex); void playFrame(frames[nextIndex]); } });
     return () => { alive = false; };
-  }, [frame, frameComplete, frameIndex, frames, lines, mode, playFrame, player, playing, scene]);
+  }, [frameComplete, frameIndex, frames, isLastFrame, lines, mode, playFrame, player, playing, scene]);
 
   if (error) return <section><h1>课程读取失败</h1><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}<Link to="/courses">返回课程</Link></section>;
   if (!index) return <section><h1>首期课程</h1><p>正在读取课程包…</p></section>;
@@ -287,11 +302,18 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   const returnToPrevious = anchor ? () => { stop(); navigate(-1); } : undefined;
   if (scene.specialty) return <SpecialtyReader scene={scene} backTo={backTo} backState={backState} {...(returnToPrevious ? {returnToPrevious} : {})} wordCards={index.word_cards.filter(card=>card.source_scenes.includes(sceneId))}/>;
 
-  const selectMode = (value: string) => { stop(); setSearch(current => { const next = new URLSearchParams(current); next.set('mode', value); return next; }, { replace: true, state: location.state }); };
-  const changeFrame = (value: number, previous = false) => { setDemonstratedFrame(''); setHistory(h => previous ? h.slice(0,-1) : [...h,frameIndex]); stop(); setNotice(''); setActiveLine(''); const next = Math.max(0, Math.min(frames.length - 1, value)); setFrameIndex(next); if (mode !== 'read' && !frames[next]?.parent_select) void playFrame(frames[next]); };
-  const graph = scene.segmented?.profile === 'lifesay-runtime-v3';
+  const selectMode = (value: typeof modes[number]['id']) => {
+    if (value === mode) return;
+    stop();
+    setSearch(current => {
+      const next = new URLSearchParams(current);
+      next.set('mode', value);
+      return next;
+    }, {replace: true, state: location.state, preventScrollReset: true});
+  };
+  const backLabel = origin === 'home' ? '返回首页' : origin === 'learn' ? '返回学习' : origin === 'play' ? '返回玩法' : '返回课程';
+  const changeFrame = (value: number) => { setDemonstratedFrame(''); stop(); setNotice(''); setActiveLine(''); const next = Math.max(0, Math.min(frames.length - 1, value)); setFrameIndex(next); if (mode !== 'read' && !frames[next]?.parent_select) void playFrame(frames[next]); };
   const canAdvance = !frame.hold_after_audio_ms || frameComplete;
-  const branchOptions = branchIds.filter(id => !['common-close', 'common-end'].includes(id));
   const parentText = mode === 'parent' ? '由家长引导孩子看图、听句子和回应。图片不会自动翻页，家长可按孩子的节奏切换；可以只看或随时结束。'
     : mode === 'child' ? '孩子可自己点图片听完整页，或点句子前的喇叭重听。图片不会自动翻页，点“下一张”继续；请家长在附近。'
       : mode === 'read' ? '自己看图和英文，不自动播放、不自动翻页。遇到想听的句子，点前面的喇叭即可播放。'
@@ -300,15 +322,16 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
 
   const storyAndRhythm = scene.parent_media?.filter(item => item.kind !== 'vocabulary') ?? [];
   return <section className="formal-scene ux-learning-lesson">
-    <header className="ux-learning-lesson-header">
-      <Link className="ux-learning-back" to={backTo} state={backState} onClick={event => { if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>‹ 返回</Link>
+    <header className="ux-learning-lesson-header formal-study-header">
+      <Link className="ux-learning-back" to={backTo} state={backState} onClick={event => { if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>{backLabel}</Link>
+      <p className="formal-scene-code">{scene.scene_id} · {scene.category_title ?? index.groups[scene.category] ?? scene.category}</p>
       <h1 tabIndex={-1}>{scene.title}</h1>
+      <div className="formal-mode-row" role="group" aria-label="学习方式">
+        {modes.map(item => <button type="button" key={item.id} aria-pressed={mode === item.id} onClick={() => selectMode(item.id)}>{item.label}</button>)}
+      </div>
       <p className="formal-frame-count">第 {frameIndex + 1} / {frames.length} 张</p>
     </header>
-    <div className="formal-mode-row" aria-label="学习方式">{modes.map(item => <button key={item.id} aria-pressed={mode === item.id} onClick={() => selectMode(item.id)}>{item.label}</button>)}</div>
-    {branchOptions.length > 1 && <div className="formal-branches" aria-label="对话情境">{branchOptions.map(branch => <button key={branch} aria-pressed={activeBranch === branch} onClick={() => { stop(); setSearch(current => { const next = new URLSearchParams(current); next.set('branch', branch); return next; }, { replace: true, state: location.state }); }}>{branchNames[branch] ?? branch}</button>)}</div>}
-    {frame.parent_select && sceneId === 'D14' && scene.choice_practice && <ChoicePractice practice={scene.choice_practice} stopParent={stop}/>}
-    {frame.parent_select ? <div className="formal-picture"><p>请家长先选择这次要体验的情境。</p></div> : mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => void playFrame(frame)}>
+    {mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => void playFrame(frame)}>
       <CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`} />
     </button>}
     {lines.length > 0 && <h2 className="ux-learning-dialogue-title">本页对话</h2>}
@@ -318,15 +341,16 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       </button>)}
     </div>
     <p className="formal-play-status" role="status" aria-live="polite">{paused ? '已暂停' : notice || (playing ? `正在播放：${lines.find(line => line.line_id === activeLine)?.text_en ?? ''}` : showTips && frameComplete ? mode === 'echo' && frameIndex < frames.length - 1 ? '本张完成，稍候继续下一张。' : '本张播放完成，请手动切换图片。' : '')}</p>
-    {graph && frame.choices && demonstratedFrame !== frame.event_frame_id && (mode === 'read' || frame.parent_select) && <button onClick={()=>setDemonstratedFrame(frame.event_frame_id)}>{frame.parent_select ? '家长选择示范路径' : '看完后选择'}</button>}
-    {graph && frame.optional_choices && demonstratedFrame === frame.event_frame_id && <p>可以结束，也可以由家长选择查看后续情境。</p>}
-    {graph && frame.choices && demonstratedFrame === frame.event_frame_id && <div className="formal-branches" aria-label="选择接下来的情境">{frame.choices.map(choice => <button key={choice.target + choice.label} disabled={!canAdvance} onClick={() => changeFrame(choice.target)}>{choice.label}</button>)}</div>}
-    {mode === 'read' && index.word_cards.some(card=>card.source_scenes.includes(sceneId) && card.reveal === 'parent_after_demo') && frame.next === null && demonstratedFrame !== frame.event_frame_id && <p><button onClick={() => void playFrame(frame)}>播放本页后查看词卡</button></p>}
+    {mode === 'read' && index.word_cards.some(card=>card.source_scenes.includes(sceneId) && card.reveal === 'parent_after_demo') && isLastFrame && demonstratedFrame !== frame.event_frame_id && <p><button onClick={() => void playFrame(frame)}>播放本页后查看词卡</button></p>}
     {frame.hold_after_audio_ms && !frameComplete && <p>请先播放本页，完成等待后再继续。{mode === 'read' && <button onClick={() => void playFrame(frame)}>播放本页</button>}</p>}
-    <div className="formal-frame-controls" aria-label="翻页与播放"><button disabled={graph ? history.length === 0 : frameIndex === 0} onClick={() => changeFrame(graph ? history[history.length-1]! : frameIndex - 1,true)}>上一张</button><button disabled={graph ? !canAdvance || typeof frame.next !== 'number' : frameIndex >= frames.length - 1} onClick={() => changeFrame(graph ? frame.next! : frameIndex + 1)}>下一张</button><button onClick={togglePause}>{paused ? '继续' : '暂停'}</button></div>
-    <ParentDisclosure title={guideTitle}><p>{parentText}</p><p>请按孩子的兴趣和反应调整；不要求重复，也不把练习表现当成能力结论。</p><p className="formal-scene-code">{scene.scene_id} · {index.groups[scene.category] ?? scene.category}</p></ParentDisclosure>
+    <div className="formal-frame-controls" aria-label="翻页与播放"><button disabled={frameIndex === 0} onClick={() => changeFrame(frameIndex - 1)}>上一张</button><button disabled={!canAdvance || isLastFrame} onClick={() => changeFrame(frameIndex + 1)}>下一张</button><button onClick={togglePause}>{paused ? '继续' : '暂停'}</button></div>
+    <ParentDisclosure title={guideTitle}><p>{parentText}</p><p>请按孩子的兴趣和反应调整；不要求重复，也不把练习表现当成能力结论。</p></ParentDisclosure>
     <SceneWordCards cards={wordCards} dialogue={dialogueForCards} showTip={showTips} onPlay={card => void playWord(card)}/>
-    {mode === 'parent' && frame.next === null && demonstratedFrame === frame.event_frame_id && storyAndRhythm.length > 0 && <ParentMedia items={storyAndRhythm} player={player}/>}
+    {isLastFrame && storyAndRhythm.length > 0 && <section className="formal-wordcards" aria-label="本场景故事与音乐">
+      <h2>本场景故事与音乐</h2>
+      {storyAndRhythm.map(item => <Link className="button-link" key={item.id} onClick={stop}
+        to={{pathname:'/listen', search:new URLSearchParams({kind:item.kind==='rhythm'?'rhyme':'story',scene:sceneId,courseMedia:item.id,view:'play'}).toString()}}>听{item.kind==='rhythm'?'音乐':'故事'}：{item.title}</Link>)}
+    </section>}
     <Link className="formal-finish" to={backTo} state={backState} onClick={event => { if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>结束课程</Link>
   </section>;
 }

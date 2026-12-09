@@ -18,6 +18,9 @@ public class ListeningService extends Service {
     private static final int NOTICE = 966;
     private static volatile JSONObject snapshot = new JSONObject();
     private static volatile boolean active;
+    private static ListeningService instance; // Main looper only.
+    private String manualCache;
+    private int requestedStartMs;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<Track> queue = new ArrayList<>();
     private final AudioAttributes audio = new AudioAttributes.Builder()
@@ -44,9 +47,9 @@ public class ListeningService extends Service {
     private PowerManager.WakeLock wake;
     private int cursor;
     private int roundsRemaining = 1;
-    private boolean repeatQueue;
+    private boolean repeatQueue, manualPlayback;
     private long scheduledAt;
-    private boolean  paused, prepared;
+    private boolean paused, prepared, seeking;
     private long gapUntil, remainingGap;
     private String kind, identity;
     private final Runnable nextTrack = this::advance;
@@ -70,22 +73,39 @@ public class ListeningService extends Service {
             .putExtra("scenes",scenes==null ? "[]" : scenes.toString()).putExtra("kind",kind)
             .putExtra("scene",scene).putExtra("line",line);
     }
-    static JSONObject state() { return snapshot; }
+    static JSONObject state() {
+        ListeningService service=instance;
+        try {
+            JSONObject result=new JSONObject(snapshot.toString());
+            if (service!=null && service.prepared && service.player!=null) result.put("positionMs",service.player.getCurrentPosition());
+            return result;
+        } catch (Exception ignored) { return snapshot; }
+    }
     static boolean busy() { return active; }
 
-    static JSONArray readIndex(Context c) throws Exception {
+    private static JSONObject readCatalog(Context c) throws Exception {
         try (InputStream input = c.getAssets().open(BASE+"learning-index.json");
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             for (int count; (count=input.read(buffer))!=-1;) output.write(buffer,0,count);
-            return new JSONObject(output.toString("UTF-8")).getJSONArray("listening_programs");
+            return new JSONObject(output.toString("UTF-8"));
         }
     }
 
-    private void load(JSONArray scenes,String kind,JSONObject audioCaches) throws Exception {
+    static JSONArray readIndex(Context c) throws Exception { return readCatalog(c).getJSONArray("listening_programs"); }
+
+    private void load(JSONArray scenes,String kind,JSONObject audioCaches,boolean manual) throws Exception {
         boolean needsBundled=false;
         for(int i=0;i<scenes.length();i++) if(!audioCaches.has(scenes.getString(i))) needsBundled=true;
-        JSONArray programs=needsBundled ? readIndex(this) : new JSONArray();
+        JSONObject catalog=needsBundled ? readCatalog(this) : new JSONObject();
+        JSONArray programs=catalog.optJSONArray("listening_programs");
+        if (programs==null) programs=new JSONArray();
+        JSONArray sceneRows=catalog.optJSONArray("scenes");
+        Map<String,String> titles=new HashMap<>();
+        if (sceneRows!=null) for (int i=0;i<sceneRows.length();i++) {
+            JSONObject row=sceneRows.optJSONObject(i);
+            if (row!=null && !row.optString("title").isEmpty()) titles.put(row.optString("scene_id"),row.optString("title"));
+        }
         Map<String,JSONObject> available = new HashMap<>();
         for (int i=0;i<programs.length();i++) {
             JSONObject p = programs.getJSONObject(i);
@@ -100,13 +120,17 @@ public class ListeningService extends Service {
                 int slot=cached.getInt("scene");
                 int lines=ScheduledAudio.lines(this,token,slot);
                 for(int line=0;line<lines;line++)
-                    queue.add(new Track(null,"AI LifeSay",scene,line,line==lines-1 ? 1200 : 300,.9f,token,slot));
+                    queue.add(new Track(null,cached.optString("title","场景 "+(scene+1)),scene,line,line==lines-1 ? 1200 : 300,manual ? (float)cached.optDouble("speed",.9) : .9f,token,slot));
                 continue;
             }
             JSONObject program = available.get(id);
             if (program == null) throw new IllegalArgumentException();
             boolean bedtime = "SC-C01-009".equals(program.optString("scene_id"));
             float rate = "melodic_rhyme".equals(program.optString("audio_mode")) ? 1f : bedtime ? .8f : .9f;
+            String title="story".equals(kind) ? program.optString("title",titles.getOrDefault(id,"场景 "+(scene+1))) :
+                titles.getOrDefault(id,program.optString("title","场景 "+(scene+1)));
+            if ("rhyme".equals(kind)) title=title.replace("熏听韵律","音乐").replace("韵律","音乐");
+            if ("听自制睡前小故事".equals(title) || "听睡前小故事".equals(title) || "听看昼夜故事".equals(title)) title=title.substring(1);
             JSONArray lines = program.getJSONArray("lines");
             for (int line=0;line<lines.length();line++) {
                 JSONObject item = lines.getJSONObject(line);
@@ -114,7 +138,7 @@ public class ListeningService extends Service {
                 if (!asset.startsWith("audio/") || asset.contains("..")) throw new IllegalArgumentException();
                 // Leave headroom for preparation and the silence inside recorded clips.
                 int gap = line==lines.length()-1 ? 1200 : 300;
-                queue.add(new Track(asset,program.optString("title","AI LifeSay"),scene,line,gap,rate));
+                queue.add(new Track(asset,title,scene,line,gap,rate));
             }
         }
     }
@@ -123,6 +147,7 @@ public class ListeningService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        instance=this;
         manager = getSystemService(AudioManager.class);
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"AI-LifeSay:Listening");
         session = new MediaSession(this,"Listening");
@@ -145,14 +170,20 @@ public class ListeningService extends Service {
             case "pause": resumeAfterFocus=false; pause(); break;
             case "resume": resume(); break;
             case "stop": end("idle"); break;
+            case "seek":
+                seek(intent.getIntExtra("scene",0),intent.getIntExtra("line",0),intent.getIntExtra("positionMs",0)); break;
             case "previous": skip(-1); break;
             case "next": skip(1); break;
             case "play":
+                if (scheduledAt>0) ListeningAlarms.playbackResult(this,scheduledAt,"failed");
                 reset();
+                manualCache=intent.getStringExtra("manualCache");
+                requestedStartMs=Math.max(0,intent.getIntExtra("positionMs",0));
                 scheduledAt=intent.getLongExtra("scheduledAt",0);
                 roundsRemaining=Math.max(1,Math.min(10,intent.getIntExtra("playCount",1)));
                 kind=intent.getStringExtra("kind");
-                repeatQueue=intent.getBooleanExtra("manualPlayback",false)
+                manualPlayback=intent.getBooleanExtra("manualPlayback",false);
+                repeatQueue=manualPlayback
                     && ("immersion".equals(kind) || "rhyme".equals(kind) || "story".equals(kind));
                 identity=intent.getStringExtra("scenes");
 
@@ -162,7 +193,7 @@ public class ListeningService extends Service {
                 try {
                     startForeground(NOTICE,notification("正在准备音频"));
                     String caches=intent.getStringExtra("audioCaches");
-                    load(new JSONArray(identity),kind,caches==null ? new JSONObject() : new JSONObject(caches));
+                    load(new JSONArray(identity),kind,caches==null ? new JSONObject() : new JSONObject(caches),manualCache!=null);
                     int scene=intent.getIntExtra("scene",0), line=intent.getIntExtra("line",0);
                     for (int i=0;i<queue.size();i++) {
                         Track t=queue.get(i);
@@ -193,7 +224,7 @@ public class ListeningService extends Service {
     private void releaseWake() { if (wake.isHeld()) wake.release(); }
 
     private void startTrack() {
-        keepAwake();
+        if (!paused) keepAwake();
         Track track=queue.get(cursor);
         MediaPlayer next=new MediaPlayer();
         player=next;
@@ -202,7 +233,7 @@ public class ListeningService extends Service {
             next.setAudioAttributes(audio);
             try {
                 enhancer = new LoudnessEnhancer(next.getAudioSessionId());
-                enhancer.setTargetGain(352); // Approximately 1.5x amplitude, subject to device effects.
+                enhancer.setTargetGain(954); // Previous +3.52 dB plus +6.02 dB (2x input amplitude; platform compresses peaks).
                 enhancer.setEnabled(true);
             } catch (RuntimeException ignored) {
                 if (enhancer != null) { enhancer.release(); enhancer=null; }
@@ -218,7 +249,12 @@ public class ListeningService extends Service {
             next.setOnPreparedListener(p -> {
                 if (p!=player) return;
                 prepared=true;
-                if (!paused) playPrepared();
+                int offset=requestedStartMs; requestedStartMs=0;
+                if (offset>0) {
+                    seeking=true;
+                    p.setOnSeekCompleteListener(value->{ if(value==player) {seeking=false;if(!paused) playPrepared();} });
+                    p.seekTo(Math.min(offset,Math.max(0,p.getDuration()-1)));
+                } else if (!paused) playPrepared();
             });
             next.setOnErrorListener((p,a,b)-> { if (p==player) end("error"); return true; });
             next.setOnCompletionListener(p -> {
@@ -259,10 +295,30 @@ public class ListeningService extends Service {
         startTrack();
     }
 
+    private void seek(int scene,int line,int positionMs) {
+        if (!active) return;
+        for (int i=0;i<queue.size();i++) {
+            Track track=queue.get(i);
+            if (track.scene!=scene || track.line!=line) continue;
+            handler.removeCallbacks(nextTrack);
+            gapUntil=remainingGap=0;
+            releasePlayer();
+            cursor=i;
+            requestedStartMs=Math.max(0,positionMs);
+            startTrack();
+            return;
+        }
+    }
+
+    private int skipTarget(int direction) {
+        // Only manual repeating queues wrap. Scheduled rounds still advance naturally.
+        return ListeningSceneNavigation.target(queue.size(),cursor,direction,repeatQueue,i->queue.get(i).scene);
+    }
+
     private void skip(int direction) {
-        if (!active || queue.isEmpty()) return;
-        int target = cursor + direction;
-        if (target < 0 || target >= queue.size()) return;
+        if (!active) return;
+        int target=skipTarget(direction);
+        if (target<0) return;
         // A deliberate skip is also a request to hear the selected track.
         // Do not leave it silently prepared if the user skipped while paused.
         if (paused && !takeFocus()) return;
@@ -279,7 +335,7 @@ public class ListeningService extends Service {
     private void pause() {
         if (!active || paused) return;
         paused=true;
-        if (prepared && player!=null) player.pause();
+        if (prepared && !seeking && player!=null) player.pause();
         if (gapUntil!=0) remainingGap=Math.max(0,gapUntil-SystemClock.elapsedRealtime());
         gapUntil=0;
         handler.removeCallbacks(nextTrack);
@@ -291,7 +347,7 @@ public class ListeningService extends Service {
         if (!active || !paused || !takeFocus()) return;
         paused=false;
         keepAwake();
-        if (prepared && player!=null) playPrepared();
+        if (prepared && !seeking && player!=null) playPrepared();
         else if (player==null) scheduleGap();
         if (active) update("playing");
     }
@@ -307,14 +363,17 @@ public class ListeningService extends Service {
             PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent next=PendingIntent.getService(this,3,new Intent(this,ListeningService.class).setAction("next"),
             PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        return builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
-            .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!paused)
-            .addAction(android.R.drawable.ic_media_previous,"上一段",previous)
-            .addAction(paused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
-                paused ? "继续" : "暂停",control)
-            .addAction(android.R.drawable.ic_media_next,"下一段",next)
-            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2))
-            .build();
+        boolean canPrevious=skipTarget(-1)>=0, canNext=skipTarget(1)>=0;
+        builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
+            .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!paused);
+        if (canPrevious) builder.addAction(android.R.drawable.ic_media_previous,"上一场景",previous);
+        builder.addAction(paused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
+            paused ? "继续" : "暂停",control);
+        if (canNext) builder.addAction(android.R.drawable.ic_media_next,"下一场景",next);
+        int[] actions=new int[(canPrevious ? 1 : 0)+(canNext ? 1 : 0)+1];
+        for (int i=0;i<actions.length;i++) actions[i]=i;
+        return builder.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
+            .setShowActionsInCompactView(actions)).build();
     }
 
     private void update(String status) {
@@ -322,15 +381,22 @@ public class ListeningService extends Service {
         JSONObject state=new JSONObject();
         try {
             state.put("status",status).put("kind",kind).put("identity",identity)
-                .put("scene",t==null?0:t.scene).put("line",t==null?0:t.line);
+                .put("manual",manualPlayback).put("scene",t==null?0:t.scene).put("line",t==null?0:t.line);
         } catch (JSONException ignored) {}
         snapshot=state;
         if (active && t!=null) {
             int value=paused ? android.media.session.PlaybackState.STATE_PAUSED : android.media.session.PlaybackState.STATE_PLAYING;
-            session.setPlaybackState(new android.media.session.PlaybackState.Builder().setState(value,0,paused?0:1)
-                .setActions(android.media.session.PlaybackState.ACTION_PLAY_PAUSE|android.media.session.PlaybackState.ACTION_PLAY|
-                    android.media.session.PlaybackState.ACTION_PAUSE|android.media.session.PlaybackState.ACTION_STOP|
-                    android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS|android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT).build());
+            long actions=android.media.session.PlaybackState.ACTION_PLAY_PAUSE|android.media.session.PlaybackState.ACTION_PLAY|
+                android.media.session.PlaybackState.ACTION_PAUSE|android.media.session.PlaybackState.ACTION_STOP;
+            if (skipTarget(-1)>=0) actions|=android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS;
+            if (skipTarget(1)>=0) actions|=android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT;
+            session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,t.title)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE,t.title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST,"AI LifeSay")
+                .putLong(MediaMetadata.METADATA_KEY_TRACK_NUMBER,t.scene+1).build());
+            session.setPlaybackState(new android.media.session.PlaybackState.Builder()
+                .setState(value,android.media.session.PlaybackState.PLAYBACK_POSITION_UNKNOWN,paused?0:1)
+                .setActions(actions).build());
             getSystemService(NotificationManager.class).notify(NOTICE,notification(t.title));
         }
     }
@@ -350,6 +416,7 @@ public class ListeningService extends Service {
             scheduledSource=null;
         }
         prepared=false;
+        seeking=false;
     }
 
     private void reset() {
@@ -357,6 +424,11 @@ public class ListeningService extends Service {
         resumeAfterFocus=false;
         releasePlayer();
         releaseWake();
+        if (manualCache!=null) {
+            final String old=manualCache;manualCache=null;
+            new Thread(()->ScheduledAudio.discard(this,old),"manual-audio-cleanup").start();
+        }
+        requestedStartMs=0;
         queue.clear();
         cursor=0;
         roundsRemaining=1;
@@ -385,6 +457,7 @@ public class ListeningService extends Service {
         reset();
         if (Build.VERSION.SDK_INT>=26 && focusRequest!=null) manager.abandonAudioFocusRequest(focusRequest);
         else manager.abandonAudioFocus(focusListener);
+        instance=null;
         session.release();
         super.onDestroy();
     }

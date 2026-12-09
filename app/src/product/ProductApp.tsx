@@ -41,7 +41,7 @@ function Home() {
   if (!FormalCourseList) return <LegacyHome/>;
   return <section className="ux-home" aria-labelledby="home-brand"><h1 id="home-brand" tabIndex={-1}>AI-LifeSay</h1><HomeGuide/>{resume && <section className="card ux-home-resume"><h2>继续上次</h2><p>{findActivity(resume.group[resume.unit] ?? '')?.title} · 第 {resume.frame + 1} 张</p><Link className="button-link primary" to={`/learn/play/${resume.group[0]}?mode=${resume.mode}&resume=${resume.id}`}>继续上次</Link></section>}<section className="ux-home-quick" aria-labelledby="home-quick-title"><h2 id="home-quick-title">今天想试什么</h2><div className="ux-shortcuts">
     <QuickLink to="/learn?view=scenes" title="学一个生活场景" description="按主题找课程"/>
-    <QuickLink to="/listen" title="听一会儿" description="故事、韵律与定时"/>
+    <QuickLink to="/listen" title="听一会儿" description="故事、音乐与定时"/>
   </div></section><Suspense fallback={<p role="status">正在读取课程…</p>}><FormalCourseList key={prefs.age} embedded/></Suspense></section>;
 }function LegacyHome() {
   const d = useProductStore(s => s.data), location = useLocation();

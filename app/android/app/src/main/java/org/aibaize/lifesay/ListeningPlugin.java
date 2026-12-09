@@ -13,6 +13,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import org.json.*;
+import java.util.Iterator;
 import java.util.HashSet;
 import java.util.Arrays;
 
@@ -218,6 +219,19 @@ public class ListeningPlugin extends Plugin {
                 call.getString("kind","immersion"),
                 call.getInt("scene",0),call.getInt("line",0))
                 .putExtra("manualPlayback",true);
+            String cache=call.getString("cache");
+            JSONObject caches=call.getObject("caches");
+            if (cache!=null && caches!=null && caches.length()>0) {
+                Iterator<String> keys=caches.keys();
+                while(keys.hasNext()) {
+                    JSONObject entry=caches.getJSONObject(keys.next());
+                    if (!cache.equals(entry.getString("cache")) || !Double.isFinite(entry.optDouble("speed",.9))
+                        || entry.optDouble("speed",.9)<.5 || entry.optDouble("speed",.9)>2) throw new IllegalArgumentException();
+                    ScheduledAudio.lines(getContext(),cache,entry.getInt("scene"));
+                }
+                intent.putExtra("manualCache",cache).putExtra("audioCaches",caches.toString());
+            }
+            intent.putExtra("positionMs",call.getInt("positionMs",0));
             if (Build.VERSION.SDK_INT>=26) getContext().startForegroundService(intent);
             else getContext().startService(intent);
             call.resolve();
@@ -233,8 +247,19 @@ public class ListeningPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod public void seek(PluginCall call) {
+        if (!ListeningService.busy()) { call.reject("没有正在播放的音频"); return; }
+        try {
+            getContext().startService(new Intent(getContext(),ListeningService.class).setAction("seek")
+                .putExtra("scene",call.getInt("scene",0)).putExtra("line",call.getInt("line",0))
+                .putExtra("positionMs",call.getInt("positionMs",0)));
+            call.resolve();
+        } catch (Exception e) { call.reject("无法切换音频"); }
+    }
     @PluginMethod public void status(PluginCall call) {
-        try { call.resolve(new JSObject(ListeningService.state().toString())); }
-        catch (JSONException e) { call.reject("无法读取播放状态"); }
+        getActivity().runOnUiThread(() -> {
+            try { call.resolve(new JSObject(ListeningService.state().toString())); }
+            catch (JSONException e) { call.reject("无法读取播放状态"); }
+        });
     }
 }

@@ -5,7 +5,7 @@
 我是AI白泽，AI LifeSay的独立开发者。这个项目内部叫AiEnglish，整体面向 **0–22岁学习者及其家庭**，目前内容资源主要集中在 **3–6岁**。
 
 我想解决的问题很具体：家长有了绘本、动画和音频，仍可能不知道怎样和孩子一起用。AI LifeSay把生活场景、英文对话和成人引导交流放在一起，帮助家庭开始一次活动，也为生活中下一次使用留下线索。
-> **AI LifeSay 0.97** 提供 30 个免费生活场景，无需邀请码或付费激活。新增课程按实际资源和交付安排提供。
+> **AI LifeSay 0.97.4** 提供 30 个免费生活场景，无需邀请码或付费激活。新增课程按实际资源和交付安排提供。
 
 <img width="280" height="600" alt="ffaa3442bd9169517683818e4d49cb2c" src="https://github.com/user-attachments/assets/4d9a6c45-2430-44a1-8690-b904401ac25a" />
 <img width="280" height="600" alt="510f4824c3363d2fc8b4194287ec90f9" src="https://github.com/user-attachments/assets/29d3916b-c13c-4bd5-8cde-8a08a6033c74" />
@@ -14,7 +14,7 @@
 
 ## 下载 Android 安装包
 
-[下载 AI LifeSay 0.97 APK](https://github.com/AI-Baize/AI-LifeSay/releases/download/0.97/AI-LifeSay-0.97.apk) · [发行说明和 SHA-256 校验](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.97) · [旧版 0.96](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.96)
+[下载 AI LifeSay 0.97.4 APK](https://github.com/AI-Baize/AI-LifeSay/releases/download/0.97.4/AI-LifeSay-0.97.4-1180.apk) · [发行说明和 SHA-256 校验](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.97.4) · [旧版 0.97](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.97) · [旧版 0.96](https://github.com/AI-Baize/AI-LifeSay/releases/tag/0.96)
 
 安装与升级请参考 [Android 安装说明](INSTALL.md)。下载后可使用发行版本中的 SHA-256 校验文件验证完整性。
 

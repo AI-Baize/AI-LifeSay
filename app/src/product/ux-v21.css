@@ -100,3 +100,14 @@ body { background:var(--ux-canvas); color:var(--ux-ink); }
 .ux-learning-feedback { background:#fff; border:1px solid var(--ux-line); border-radius:.85rem; padding:.5rem .75rem; }
 .ux-learning-feedback > summary { min-height:48px; align-content:center; }
 @media (max-height:500px) { .ux-learning-lesson .formal-frame-controls {position:static;} }
+
+/* Original four-way study selector restored on small-scene detail. */
+.ux-learning-lesson .formal-study-header { display:flex; flex-direction:column; align-items:stretch; gap:.58rem; }
+.formal-study-header .ux-learning-back { align-self:flex-start; min-height:44px; width:max-content; text-decoration:underline; text-underline-offset:.16em; }
+.formal-study-header .formal-scene-code { margin:0; }
+.formal-study-header h1 { font-size:clamp(1.25rem, 6vw, 1.6rem); }
+.formal-study-header .formal-mode-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem; margin:.2rem 0 .1rem; }
+.formal-study-header .formal-mode-row button { min-width:0; min-height:44px; padding:.4rem .12rem; background:#e3f4fb; border:1px solid #d6e6ec; border-radius:.8rem; white-space:nowrap; }
+.formal-study-header .formal-mode-row button[aria-pressed=true] { background:#286f69; border-color:#286f69; color:#fff; outline:2px solid #00779b; outline-offset:1px; }
+.formal-study-header .formal-mode-row button:focus-visible { outline:2px solid #00556e; outline-offset:2px; }
+.formal-study-header .formal-frame-count { margin:0 0 .25rem; }

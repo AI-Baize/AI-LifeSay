@@ -177,12 +177,17 @@ public class ListeningAlarms extends BroadcastReceiver {
             JSONArray selected=plan.optJSONArray("scenes");
             String cache = plan.optString("audioCache");
             JSONObject tracks = plan.optJSONObject("cachedScenes");
+            JSONObject sceneTitles = plan.optJSONObject("cachedSceneTitles");
             if (selected!=null) for (int j=0;j<selected.length();j++) {
                 String scene = selected.optString(j);
                 if (scene.isEmpty()) continue;
                 scenes.add(scene);
                 if (!cache.isEmpty() && tracks != null && tracks.has(scene)) {
-                    try { audioCaches.put(scene,new JSONObject().put("cache",cache).put("scene",tracks.getInt(scene))); }
+                    try {
+                        JSONObject ref=new JSONObject().put("cache",cache).put("scene",tracks.getInt(scene));
+                        if (sceneTitles!=null && !sceneTitles.optString(scene).isEmpty()) ref.put("title",sceneTitles.optString(scene));
+                        audioCaches.put(scene,ref);
+                    }
                     catch (org.json.JSONException e) { Log.w(TAG,"Invalid saved listening audio reference",e); }
                 }
             }
