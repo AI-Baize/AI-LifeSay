@@ -7,15 +7,20 @@ import { CourseImage } from '../security/CourseImage';
 import { courseResourceUrl, encryptedCourses, releaseCourseUrl } from '../security/courseVault';
 import { androidListening, listeningNative, startManualListening } from './listeningNative';
 import { listeningSceneGroups, ListeningScenePicker } from './ListeningScenePicker';
+import { useFamilyListening } from './familyListening';
+import { PlayOnce,useFamilyPlayback } from './useFamilyPlayback';
+import { App as NativeApp } from '@capacitor/app';
+import { familyAssetUrl, familyStoryPageAt } from './offscreenFamilyCatalog';
 import { CoursePlayback } from '../services/coursePlayback';
 import type { RuntimeParentMedia } from '../security/formalRuntimeSchema';
+import { eligibleListeningMediaItem, eligibleListeningMediaScene } from '../security/r13ListeningMedia';
+import { storyCueAt, storyCueTranslations, storyLineView, StoryPictures, StoryText } from './StoryResponsive';
 import './ux-listen.css';
 
 const kinds: { id: ListeningKind; label: string }[] = [{ id: 'immersion', label: '熏听' }, { id: 'rhyme', label: '音乐' }, { id: 'story', label: '故事' }];
 const recentListening = new Map<ListeningKind, { query: string; title: string; segments: number }>();
-const courseStoryScenes = new Set(['D13', 'D21', 'X03-01', 'X06-01', 'X11-01', 'X15-03', 'X23-01']);
 
-type CourseStoryEntry = {scene: FormalScene; media: RuntimeParentMedia; cover: string | undefined};
+type CourseStoryEntry = {scene: FormalScene; media: RuntimeParentMedia; cover: string | undefined; translations: ReadonlyMap<string,string>};
 
 export function storyDisplayTitle(title: string) {
   const original = title.trim();
@@ -55,18 +60,19 @@ function useCourseStoryEntries(index: CourseIndex, load: boolean) {
   useEffect(() => {
     if (!load) return;
     let current = true;
-    const candidates = index.scenes.filter(scene => scene.runtime_enabled && scene.licensed_level_id && scene.segmented && courseStoryScenes.has(scene.scene_id));
+    const candidates = index.scenes.filter(eligibleListeningMediaScene);
     void import('../security/formalLevelImport').then(async ({ openFormalScene }) => {
       const results = await Promise.all(candidates.map(async scene => {
         try {
           const packageId = scene.segmented!.packageId;
-          const {parent_media} = await openFormalScene(packageId, scene.scene_id);
+          const {parent_media, frames} = await openFormalScene(packageId, scene.scene_id);
+          const translations = storyCueTranslations(frames.flatMap(frame => frame.lines));
           const mediaPath = (path: string) => `__licensed/${encodeURIComponent(packageId)}/${path}`;
           const sceneCover = index.event_frames.find(frame => frame.scene_id === scene.scene_id)?.image;
-          return parent_media.filter(item => (item.kind === 'story' || item.kind === 'rhythm') && item.pages?.length).map(item => {
+          return parent_media.filter(item => eligibleListeningMediaItem(scene, item)).map(item => {
             const pages = item.pages.map(page => ({...page, audio: mediaPath(page.audio),
               ...(page.image ? { image: `formal-v1.1/${mediaPath(page.image)}` } : {})}));
-            return {scene, media: {...item, pages}, cover: pages.find(page => page.image)?.image ?? sceneCover};
+            return {scene, media: {...item, pages}, cover: pages.find(page => page.image)?.image ?? sceneCover, translations};
           });
         } catch { return []; }
       }));
@@ -77,8 +83,18 @@ function useCourseStoryEntries(index: CourseIndex, load: boolean) {
   return result?.index === index ? result.entries : null;
 }
 
-function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onStarted: (title: string, segments: number) => void}) {
-  const {media,cover} = entry;
+export function nativeQueueMatches(actual: string | undefined, expected: string) {
+  if (!actual) return false;
+  try {
+    const left: unknown = JSON.parse(actual);
+    const right: unknown = JSON.parse(expected);
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((id, index) => typeof id === 'string' && id === right[index]);
+  } catch { return false; }
+}
+
+export function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onStarted: (title: string, segments: number) => void}) {
+  const {media,cover,translations} = entry;
   const [player] = useState(() => new CoursePlayback());
   const [page,setPage] = useState(0);
   const [cueIndex,setCueIndex] = useState(0);
@@ -87,9 +103,11 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
   const [paused,setPaused] = useState(false);
   const [error,setError] = useState('');
   const title = courseMediaDisplayTitle(entry);
-  const segment = media.pages[page]!;
+  const segment = media.pages[page] ?? media.pages[0]!;
   const picture = segment.image || cover;
-  const cue = segment.cues[cueIndex];
+  const cue = segment.cues[cueIndex] ?? segment.cues[0];
+  const pictureCount = new Set(media.pages.map(item => item.image ?? cover).filter(Boolean)).size;
+  const lineCount = media.pages.reduce((sum, item) => sum + item.cues.length, 0);
   const nativeId = entry.scene.scene_id + '/' + media.id;
   const nativeKind = media.kind === 'story' ? 'story' : 'rhyme';
   const nativeIdentity = JSON.stringify([nativeId]);
@@ -99,23 +117,26 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
   useEffect(() => {
     if (!androidListening) return;
     let active=true;
-    const sync=()=>{if(!document.hidden) void listeningNative.status().then(value=>{
-      if (!active) return;
-      const matches=value.manual && value.kind===nativeKind && value.identity===nativeIdentity;
+    let checking=false;
+    const sync=()=>{if(!document.hidden && !checking) {
+      checking=true;
+      const generation=staged.current;
+      void listeningNative.status().then(value=>{
+      if (!active || generation!==staged.current) return;
+      const matches=value.manual && value.kind===nativeKind && nativeQueueMatches(value.identity,nativeIdentity);
       const playingNow=matches && (value.status==='playing' || value.status==='paused');
       setPlaying(Boolean(playingNow));
       setPaused(Boolean(playingNow && value.status==='paused'));
       if (matches && value.status==='error') setError('无法播放后台音频，请检查课程资源。');
       if (playingNow) {
-        const segmentIndex=value.line ?? 0;
+        const segmentIndex=Math.max(0,Math.min(media.pages.length-1,value.line ?? 0));
         const seconds=(value.positionMs ?? 0)/1000;
         setPage(segmentIndex);
-        if (value.positionMs!==undefined) {
-          setCueIndex(media.pages[segmentIndex]?.cues.findIndex(cue=>seconds>=cue.start && seconds<cue.end) ?? -1);
-          onStarted(title,media.pages.length);
-        }
+        const cues=media.pages[segmentIndex]?.cues ?? [];
+        setCueIndex(storyCueAt(cues,seconds));
+        if (value.positionMs!==undefined) onStarted(title,media.pages.length);
       }
-    }).catch(()=>undefined);};
+    }).catch(()=>undefined).finally(()=>{checking=false;});}};
     sync();const interval=window.setInterval(sync,200);
     document.addEventListener('visibilitychange',sync);
     return ()=>{active=false;window.clearInterval(interval);document.removeEventListener('visibilitychange',sync);};
@@ -146,7 +167,7 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
         const current = media.pages[next]!;
         const updateCue = (seconds: number) => {
           if (token !== player.token) return;
-          setCueIndex(current.cues.findIndex(line => seconds >= line.start && seconds < line.end));
+          setCueIndex(storyCueAt(current.cues,seconds));
         };
         setPage(next);
         startAt.current = offset;
@@ -158,7 +179,6 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
           return;
         }
         onStarted(title, media.pages.length);
-        setCueIndex(-1);
         if (!await player.wait(150,token)) return;
       }
     } catch {
@@ -179,14 +199,15 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
     startAt.current = point;
     if (continuePlaying) void play(nextPage, point);
   };
-  return <article className="card listen-player listen-course-story" aria-label={title}>
+  return <article className="card listen-player listen-course-story ux-story-detail" aria-label={title}>
     <h2>{title}</h2>
-    <ListeningCover cover={picture} title={title}/>
+    {<StoryPictures sources={picture ? [picture] : []}/>}
     <div className="ux-listen-player-status">
       <span>{media.kind === 'story' ? '故事' : '音乐'} · 第 {page + 1} / {media.pages.length} 段</span>
       <span role="status">{playing ? paused ? '已暂停' : '播放中' : '未开始'}</span>
     </div>
-    <p lang="en-US" className="listen-line">{cue?.text ?? ''}</p>
+    <StoryText en={cue?.text} zh={cue && translations.get(cue.text.trim())}/>
+    <p className="product-muted">{pictureCount} 张配图 · {lineCount} 句{pictureCount === 1 && lineCount > 1 ? ' · 本课程共用一张图，语句随播放切换' : ''}</p>
     <div className="row ux-listen-transport" role="group" aria-label="播放控制">
       <button disabled={page===0} onClick={() => selectPoint(page-1)}>上一段</button>
       <button className="primary" disabled={preparing} onClick={() => {
@@ -199,27 +220,29 @@ function CourseStoryPlayback({entry, onStarted}: {entry: CourseStoryEntry; onSta
       {preparing && <button className="ux-listen-stop" onClick={stop}>取消准备</button>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {media.pages.some(item => item.cues.length > 0) && <details className="listen-queue">
-      <summary><span><strong>播放队列</strong><small>查看全部语句</small></span><DisclosureCue/></summary>
-      <ol>{media.pages.flatMap((item,p) => item.cues.map((line,c) => {
-        const active = p === page && c === cueIndex;
-        return <li key={`${p}:${c}`}><button type="button" className={active ? 'is-active' : undefined}
-          aria-current={active ? 'true' : undefined} lang="en-US" onClick={() => selectPoint(p,c)}>{line.text}</button></li>;
-      }))}</ol>
-      <button type="button" className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起</button>
+    {lineCount > 0 && <details className="listen-queue ux-story-queue" open>
+      <summary><strong>查看全部语句</strong><DisclosureCue/></summary>
+      <ol>{media.pages.map((item,p) => <li key={p}>
+        <p className="ux-story-segment">第 {p+1} 段</p>
+        {item.image && <StoryPictures sources={[item.image]} lazy/>}
+        {item.cues.map((line,c) => <button key={c} type="button" className={p===page && c===cueIndex ? 'is-active' : undefined}
+          aria-current={p===page && c===cueIndex ? 'true' : undefined} onClick={() => selectPoint(p,c)}>
+          <StoryText asSpan en={line.text} zh={translations.get(line.text.trim())}/>
+        </button>)}
+      </li>)}</ol>
     </details>}
   </article>;
 }
 
-function ListeningCover({cover,title,thumbnail=false}: {cover?: string | undefined; title?: string | undefined; thumbnail?: boolean}) {
+function ListeningCover({cover,title,thumbnail=false,familyCover}: {cover?: string | undefined; title?: string | undefined; thumbnail?: boolean; familyCover?:string|undefined}) {
   return <div className="ux-listen-cover">
-    {cover ? <CourseImage src={`${assetBase}${cover}`} alt={title ?? ''} variant={thumbnail ? 'thumbnail' : 'detail'} loading={thumbnail ? 'lazy' : undefined}/> : <span aria-hidden="true">♪</span>}
+    {familyCover ? <img src={familyAssetUrl(familyCover)} alt="" loading={thumbnail?'lazy':undefined}/> : cover ? <CourseImage src={`${assetBase}${cover}`} alt={title ?? ''} variant={thumbnail ? 'thumbnail' : 'detail'} loading={thumbnail ? 'lazy' : undefined}/> : <span aria-hidden="true">♪</span>}
   </div>;
 }
 
-function StoryCard({cover,title,subtitle,onSelect}: {cover: string | undefined; title: string; subtitle?: string | undefined; onSelect: () => void}) {
+function StoryCard({cover,title,subtitle,onSelect,familyCover}: {cover: string | undefined; title: string; subtitle?: string | undefined; onSelect: () => void; familyCover?:string|undefined}) {
   return <button type="button" className="listen-scene-card" aria-label={title} onClick={onSelect}>
-    <ListeningCover cover={cover} thumbnail/>
+    <ListeningCover cover={cover} familyCover={familyCover} thumbnail/>
     <strong>{title}</strong>{subtitle && <small>{subtitle}</small>}
   </button>;
 }
@@ -245,7 +268,8 @@ function CourseStories({index,sceneId,mediaId,onSelect,onlyKind,hasBuiltIn,onSta
 }
 
 export default function ListenCenter() {
-  const { index, error } = useCourseIndex();
+  const { index:baseIndex, error } = useCourseIndex();
+  const index=useFamilyListening(baseIndex);
   const [query, setQuery] = useSearchParams();
   const [pickerOpen, setPickerOpen] = useState(false);
   if (error) return <section><h1 className="sr-only" tabIndex={-1}>听一听</h1><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}</section>;
@@ -262,6 +286,16 @@ export default function ListenCenter() {
   const requestedScenes = availableScenes.filter(scene => requestedSet.has(scene.scene_id) || requestedSet.has(scene.category) || (scene.licensed_level_id && requestedSet.has(scene.licensed_level_id)));
   const selected = new Set((requested.length ? requestedScenes : groups.get(availableGroups[0] ?? '') ?? []).map(scene => scene.scene_id));
   const queue = availablePrograms.filter(program => selected.has(program.scene_id));
+  const invalidSelection=(ids:string[])=>{
+    const entries=availablePrograms.filter(program=>ids.includes(program.scene_id));
+    return entries.some(program=>program.family?.adultOnly)&&entries.some(program=>!program.family?.adultOnly)
+      ? '仅成人备课的音频须单独选择，不与其他内容混播。' : undefined;
+  };
+  const hasMixedAdultQueue=!!invalidSelection([...selected]);
+  const sceneLabel=(scene:FormalScene)=>{
+    const title=kind==='story' ? storyDisplayTitle(scene.title) : kind==='rhyme' ? musicDisplayTitle(scene.title) : scene.title;
+    return availablePrograms.find(program=>program.scene_id===scene.scene_id)?.family?.adultOnly ? title+'（仅成人备课）' : title;
+  };
   const choose = (scene: string[], nextKind = kind) => {
     setPickerOpen(false);
     setQuery({ scene, kind: nextKind, view: 'play' });
@@ -280,7 +314,7 @@ export default function ListenCenter() {
   const picker = <>
     <button aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={() => setPickerOpen(true)}>选择场景</button>
     {pickerOpen && <ListeningScenePicker groups={groups} labels={index.groups} selected={catalogHome ? [] : [...selected]} onConfirm={choose}
-      onCancel={() => setPickerOpen(false)} sceneLabel={scene => kind === 'story' ? storyDisplayTitle(scene.title) : kind === 'rhyme' ? musicDisplayTitle(scene.title) : scene.title}/>}
+      onCancel={() => setPickerOpen(false)} sceneLabel={sceneLabel} validateSelection={invalidSelection}/>}
   </>;
   const actions = <div className="row ux-listen-actions" aria-label="聆听设置">
     <Link className="button-link listen-schedule-link" to="/listen/schedules">定时熏听</Link>
@@ -289,7 +323,8 @@ export default function ListenCenter() {
   const programCards = (list: ListeningProgram[]) => list.map(program => <StoryCard key={program.id}
     cover={index.event_frames.find(frame => frame.scene_id === program.scene_id)?.image}
     title={listeningTitle(program,index.scenes.find(scene => scene.scene_id === program.scene_id))}
-    subtitle={program.lines.length ? program.lines.length + ' 段' : undefined}
+    familyCover={program.family?.cover}
+    subtitle={program.family ? program.family.stage+' · '+(program.family.adultOnly?'仅成人备课':'家长陪听') : program.lines.length ? program.lines.length + ' 段' : undefined}
     onSelect={() => choose([program.scene_id], kind)}/>);
   return <section className={'listen-center' + (catalogHome ? ' ux-listen-home' : ' ux-listen-detail')}>
     {catalogHome ? <>
@@ -316,6 +351,7 @@ export default function ListenCenter() {
       <h1 tabIndex={-1} className="sr-only">播放详情</h1>
       <button className="story-back" onClick={returnToCatalog}><span aria-hidden="true">‹ </span>{backLabel}</button>
       {courseMedia !== null ? <CourseStories index={index} sceneId={requested[0]} mediaId={courseMedia} onSelect={openCourseMedia} onStarted={onStarted} onlyKind={kind === 'rhyme' ? 'rhythm' : 'story'}/>
+      : hasMixedAdultQueue ? <p className="card" role="status">仅成人备课的音频不可与其他内容混播。请返回选择场景，单独选择成人备课内容。</p>
       : queue.length ? <ListeningSession key={JSON.stringify([kind, ...queue.map(program => program.id)])} queue={queue} index={index} onStarted={onStarted}/>
       : <div className="card listen-empty" role="status"><p>当前没有可播放的场景，请返回选择其他内容。</p></div>}
     </>}
@@ -323,6 +359,8 @@ export default function ListenCenter() {
 }
 
 function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram[]; index: CourseIndex; onStarted: (title: string, segments: number) => void }) {
+  const pagePlayback=useFamilyPlayback();
+  const stopPagePreview=pagePlayback.stop;
   const [programIndex, setProgramIndex] = useState(0);
   const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -345,13 +383,22 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
   const groupTitle = scene && index.groups[scene.category];
   const sceneOrder = [...new Set(queue.map(item => item.scene_id))];
   const cover = index.event_frames.find(frame => frame.scene_id === program.scene_id)?.image;
-  const nativeQueue = androidListening && queue.every(item =>
+  const [familyPosition,setFamilyPosition]=useState({id:'',ms:0});
+  const familyStory=program.kind==='story' ? program.family : undefined;
+  const familyPage=familyStory ? familyStoryPageAt(familyStory.transcript,familyPosition.id===program.id ? familyPosition.ms : 0) : 0;
+  const familyStoryLine=familyStory && !familyStory.adultOnly ? familyStory.transcript[familyPage] : undefined;
+  const activeFamilyImage=familyStoryLine?.image;
+  const isStory=program.kind==='story';
+  const activeStoryLine=isStory && !familyStory && track ? storyLineView(index,scene,track) : undefined;
+  const adultQueue=queue.some(item=>item.family?.adultOnly);
+  const familyQueue=queue.some(item=>item.family);
+  const nativeQueue = androidListening && !adultQueue && queue.every(item =>
     index.scenes.find(value => value.scene_id === item.scene_id)?.segmented ||
-    (item.lines.length > 0 && item.lines.every(line => !!line.audio_asset)));
+    (item.lines.length > 0 && item.lines.every(line => !!line.audio_asset || !!(item.family && line.familyAudio))));
   const [preparing,setPreparing]=useState(false);
   const identity = JSON.stringify(sceneOrder);
   const kind = queue[0]!.kind;
-  const repeatQueue = kinds.some(item => item.id === kind);
+  const repeatQueue = !familyQueue && kinds.some(item => item.id === kind);
   useEffect(() => {
     if (!androidListening) return;
     let current = true;
@@ -360,7 +407,7 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
       void listeningNative.status().then(value => {
         if (!current) return;
         const active = value.status === 'playing' || value.status === 'paused';
-        const matches = nativeQueue && value.manual && value.identity === identity && value.kind === kind;
+        const matches = nativeQueue && value.manual && nativeQueueMatches(value.identity,identity) && value.kind === kind;
         setOtherPlayback(active && !matches ? value.status as 'playing' | 'paused' : undefined);
         if (!matches) {
           if (nativeQueue) { setPlaying(false); setPaused(false); setCompleted(false); }
@@ -370,6 +417,8 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
         if (active) {
           setProgramIndex(value.scene ?? 0); setTrackIndex(value.line ?? 0);
           const currentProgram = queue[value.scene ?? 0];
+          if (currentProgram?.kind==='story' && currentProgram.family && !currentProgram.family.adultOnly && value.positionMs!==undefined)
+            setFamilyPosition({id:currentProgram.id,ms:value.positionMs});
           if (value.status === 'playing' && currentProgram) {
             onStarted(listeningTitle(currentProgram, index.scenes.find(item => item.scene_id === currentProgram.scene_id)), currentProgram.lines.length);
           }
@@ -398,6 +447,21 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
   }, []);
   const stop = () => { halt(); setPaused(false); setPlaying(false); setWaiting(false); };
   useEffect(() => halt, [halt]);
+  useEffect(()=>{
+    if(!adultQueue)return;
+    const hidden=()=>{
+      if(!document.hidden)return;
+      halt(); setPaused(false); setPlaying(false); setWaiting(false);
+    };
+    document.addEventListener('visibilitychange',hidden);
+    const background=androidListening?NativeApp.addListener('appStateChange',({isActive})=>{
+      if(!isActive){halt();setPaused(false);setPlaying(false);setWaiting(false);}
+    }):undefined;
+    return ()=>{
+      document.removeEventListener('visibilitychange',hidden);
+      if(background)void background.then(listener=>listener.remove()).catch(()=>{});
+    };
+  },[adultQueue,halt]);
   const wait = async (milliseconds: number, token: number, idle = false) => {
     if (idle) lastInteraction.current = Date.now();
     let remaining = milliseconds;
@@ -408,13 +472,14 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
     }
   };
   const playLoop = async (startProgram = completed ? 0 : programIndex, startTrack = completed ? 0 : trackIndex) => {
-    stop(); setError(''); setCompleted(false);
+    stopPagePreview(); stop(); setError(''); setCompleted(false); setFamilyPosition({id:'',ms:0});
     const token = generation.current;
     if (nativeQueue) {
       setPreparing(true);
       const current=()=>token===generation.current;
       try {
-        await startManualListening({scenes:sceneOrder,kind,scene:startProgram,line:startTrack},queue.flatMap(item=>{
+        await startManualListening({scenes:sceneOrder,kind,scene:startProgram,line:startTrack,repeatQueue},queue.flatMap(item=>{
+          if(item.family) return [{id:item.scene_id,speed:1,title:listeningTitle(item),family:true,assets:async()=>item.lines.map(line=>line.familyAudio??'')}];
           const source=index.scenes.find(scene=>scene.scene_id===item.scene_id);
           if (!encryptedCourses && !source?.segmented && item.lines.every(line=>line.audio_asset?.startsWith('audio/'))) return [];
           const speed=item.audio_mode==='melodic_rhyme' ? 1 : item.scene_id==='SC-C01-009' ? .8 : .9;
@@ -429,7 +494,16 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
     }
     setPlaying(true);
     if (androidListening) {
-      try { await listeningNative.control({action:'stop'}); }
+      try {
+        if(adultQueue) {
+          const state=await listeningNative.status();
+          if(token!==generation.current)return;
+          if(!state.manual&&(state.status==='playing'||state.status==='paused')){
+            setError('定时熏听正在运行，结束后再试听。');setPlaying(false);return;
+          }
+        }
+        await listeningNative.control({action:'stop'});
+      }
       catch {
         if (token === generation.current) { setError('无法停止后台播放。'); setPlaying(false); }
         return;
@@ -462,27 +536,32 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
         await wait(0, token); if (token !== generation.current) return;
         const line = lines[ti]!; setTrackIndex(ti);
         let ok: boolean;
-        if (line.audio_asset) {
+        if (line.audio_asset || (current.family && line.familyAudio)) {
           let url: string;
-          try { url = await courseResourceUrl(`${formalBase}${line.audio_asset}`); }
+          const familyAudio = current.family && line.familyAudio;
+          try { url = familyAudio ? familyAssetUrl(familyAudio) : await courseResourceUrl(`${formalBase}${line.audio_asset}`); }
           catch {
             if (token === generation.current) { setError('课程音频尚未下载或读取失败，请到课程授权页检查。'); setPlaying(false); }
             return;
           }
           await wait(0, token);
-          if (token !== generation.current) { releaseCourseUrl(url); return; }
+          if (token !== generation.current) { if(!familyAudio)releaseCourseUrl(url); return; }
           ok = await new Promise<boolean>(resolve => {
             const audio = new Audio(url); audioRef.current = audio;
-            audio.playbackRate = current.audio_mode === 'melodic_rhyme' ? 1 : bedtime ? 0.8 : 0.9;
+            if (familyAudio && current.kind==='story' && !current.family?.adultOnly) {
+              audio.ontimeupdate=()=>{if(token===generation.current)setFamilyPosition({id:current.id,ms:audio.currentTime*1000});};
+              setFamilyPosition({id:current.id,ms:0});
+            }
+            audio.playbackRate = familyAudio ? 1 : current.audio_mode === 'melodic_rhyme' ? 1 : bedtime ? 0.8 : 0.9;
             const finish = (result: boolean) => {
               if (audioRef.current !== audio) return;
               audioRef.current = null;
               pending.current = null;
-              audio.onended = audio.onerror = audio.onabort = null;
+              audio.onended = audio.onerror = audio.onabort = audio.ontimeupdate = null;
               audio.pause();
               audio.removeAttribute('src');
               audio.load();
-              releaseCourseUrl(url);
+              if(!familyAudio)releaseCourseUrl(url);
               resolve(result);
             };
             pending.current = finish;
@@ -526,12 +605,18 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
   };
   return <section onPointerDownCapture={() => { lastInteraction.current = Date.now(); }}>
     {otherPlayback && <div className="notice"><p>手机正在播放另一组场景。</p><button onClick={() => void listeningNative.control({action:otherPlayback === 'paused' ? 'resume' : 'pause'}).catch(() => setError('无法控制后台播放。'))}>{otherPlayback === 'paused' ? '继续后台播放' : '暂停后台播放'}</button></div>}
-    <article className="listen-player card">
+    <article className={"listen-player card"+(isStory ? " ux-story-detail" : "")}>
       <h2>{listeningTitle(program,scene)}</h2>
-      <ListeningCover cover={cover} title={listeningTitle(program,scene)}/>
-      <p className="product-muted">{program.audio_mode === 'melodic_rhyme' ? '原创旋律伴奏 · 慢速念读' : program.audio_mode === 'device_tts' ? '本机朗读 · 非演唱' : '课程音频'} · 慢速 · 句间留白</p>
+      {isStory ? <StoryPictures sources={activeStoryLine?.images.length ? activeStoryLine.images : cover ? [cover] : []}
+        family={activeFamilyImage ?? familyStory?.cover}/> : <ListeningCover cover={cover} familyCover={program.family?.cover} title={listeningTitle(program,scene)}/>}
+      {program.family?<p className="product-muted">{program.family.stage} · {program.family.adultOnly?'仅成人备课，请不要播放给孩子听':'家长陪听，孩子不想继续时请停止'}</p>:<p className="product-muted">{program.audio_mode === 'melodic_rhyme' ? '原创旋律伴奏 · 慢速念读' : program.audio_mode === 'device_tts' ? '本机朗读 · 非演唱' : '课程音频'} · 慢速 · 句间留白</p>}
       <div className="ux-listen-player-status"><span>{tracks.length ? `第 ${trackIndex + 1} / ${tracks.length} 段` : '正在读取语句'}</span><span role="status">{completed ? '本次已播完' : paused ? '已暂停' : waiting ? queue.length > 1 ? '稍候接续下一个场景' : '稍候再次播放本场景' : playing ? '播放中' : '未开始'}</span></div>
-      <p lang="en-US" className="listen-line">{track?.text}</p>
+      {familyStory&&!familyStory.adultOnly&&<p className="product-muted">故事图卡 {familyPage+1} / {familyStory.transcript.length}</p>}
+      {program.family?.guide&&<p className="product-muted">{program.family.guide}</p>}
+      {program.family?.activityId&&<Link className="button-link" to={'/learn/offscreen/'+program.family.activityId+'?from=listen&listenScene='+program.scene_id}>查看活动做法</Link>}
+      {familyStoryLine && <StoryText en={familyStoryLine.en} zh={familyStoryLine.zh}/>}
+      {activeStoryLine && <StoryText en={activeStoryLine.en} zh={activeStoryLine.zh}/>}
+      {!program.family && !isStory && <p lang="en-US" className="listen-line">{track?.text}</p>}
       <div className="row ux-listen-transport" role="group" aria-label="播放控制"><button disabled={trackIndex === 0} onClick={() => selectTrack(trackIndex - 1)}>上一段</button>{playing ? <button className="primary" onClick={togglePause}>{paused ? '继续' : '暂停'}</button> : <button className="primary" disabled={preparing} onClick={() => void playLoop()}>{preparing ? '正在准备…' : '开始播放'}</button>}<button disabled={trackIndex >= tracks.length - 1} onClick={() => selectTrack(trackIndex + 1)}>下一段</button></div>
       {preparing && <button className="ux-listen-stop" onClick={() => {halt();setPreparing(false);}}>取消准备</button>}
       {error && <p role="alert">{error}</p>}
@@ -543,6 +628,11 @@ function ListeningSession({ queue, index, onStarted }: { queue: ListeningProgram
     </p>
 
 
-    <details className="listen-queue"><summary><span><strong>播放队列</strong><small>查看全部语句</small></span><DisclosureCue/></summary><ol>{tracks.map((line, i) => <li key={line.id}><button className={i === trackIndex ? 'is-active' : ''} onClick={() => selectTrack(i)} lang="en-US">{line.text}</button></li>)}</ol><button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起</button></details>
+    {program.family?<details className={"listen-queue"+(isStory ? " ux-story-queue" : "")} open={Boolean(familyStory&&!familyStory.adultOnly)||undefined}><summary><span><strong>查看全部语句</strong></span><DisclosureCue/></summary><ol>{program.family.transcript.map((line,i)=><li key={i}>{isStory ? <>{line.image && <StoryPictures family={line.image} sources={[]} lazy/>}<StoryText en={line.en} zh={line.zh}/></> : <><p lang="en-US">{line.en}</p><p>{line.zh}</p></>}{line.prop&&<p>{line.prop}</p>}{line.audio&&<PlayOnce audio={line.audio} label={"第 "+(i+1)+" 页试听"} playback={{...pagePlayback,play:async path=>{stop();await pagePlayback.play(path);}}}/>}</li>)}</ol>{pagePlayback.notice.text&&<p role={pagePlayback.notice.error?"alert":"status"}>{pagePlayback.notice.text}</p>}</details>:isStory?<details className="listen-queue ux-story-queue"><summary><strong>查看全部语句</strong><DisclosureCue/></summary><ol>{tracks.map((line,i)=>{
+      const view=storyLineView(index,scene,line);
+      return <li key={line.id}><p className="ux-story-segment">第 {i+1} 段</p>{view.images.length>0 && <StoryPictures sources={view.images} lazy/>}
+        <button type="button" className={i===trackIndex?'is-active':undefined} aria-current={i===trackIndex?'true':undefined} onClick={()=>selectTrack(i)}><StoryText asSpan en={view.en} zh={view.zh}/></button></li>;
+    })}</ol></details>:<details className="listen-queue"><summary><span><strong>播放队列</strong><small>查看全部语句</small></span><DisclosureCue/></summary><ol>{tracks.map((line, i) => <li key={line.id}><button className={i === trackIndex ? 'is-active' : ''} onClick={() => selectTrack(i)} lang="en-US">{line.text}</button></li>)}</ol><button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起</button></details>}
   </section>;
 }
+

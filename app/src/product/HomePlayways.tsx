@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams,useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import { useCourseIndex, courseAssetBase } from './formalCourseData';
 import { encryptedCourses } from '../security/courseVault';
 import { ChoicePractice } from './ChoicePractice';
@@ -6,7 +6,9 @@ import { cancelAudio } from '../services/audio';
 import { cancelSpeech } from '../services/tts';
 import { CourseImage } from '../security/CourseImage';
 import { playways } from './playways';
-import { useProductStore } from './store';
+
+import { OffscreenEntry } from './OffscreenEntry';
+
 import { useEffect,useState,lazy,Suspense } from 'react';
 const stopOtherPlayback = () => { cancelAudio(); cancelSpeech(); };
 const SceneDirectory=lazy(()=>import('./FormalLearning').then(m=>({default:m.FormalCourseListPage})));
@@ -14,8 +16,8 @@ import './formal-learning.css';
 
 export function HomePlayways() {
   const { index, error } = useCourseIndex();
-  const age = useProductStore(s => s.data.prefs.age);
-  const [preview, setPreview] = useState(false);
+
+
   const [query,setQuery]=useSearchParams();
   const location = useLocation();
   const playwayReturn = (location.state as { playwayReturn?: {playId?:string} } | null)?.playwayReturn;
@@ -25,42 +27,51 @@ export function HomePlayways() {
     card?.scrollIntoView?.({block:'center'});
     card?.focus({preventScroll:true});
   },[index,playwayReturn?.playId]);
-  const view = query.get('view') === 'scenes' ? 'scenes' : 'ways';
+  const view = query.get('view') === 'ways' ? 'ways' : 'scenes';
   const selectView = (nextView: 'scenes'|'ways') => setQuery(current => {
     const next = new URLSearchParams(current);
-    if (nextView === 'scenes') next.set('view', 'scenes'); else next.delete('view');
+    next.set('view',nextView);
     return next;
   }, {replace:true});
   const search=(query.get('q')??'').trim().toLocaleLowerCase();
   const setSearch=(q:string)=>setQuery(current=>{const next=new URLSearchParams(current);if(q)next.set('q',q);else next.delete('q');return next;});
-  if (!['A02', 'A03'].includes(age) && !preview) return <section><p>当前兴趣年龄暂无对应内容。现有玩法与场景适合3–6岁。</p><button onClick={() => setPreview(true)}>查看3–6岁首期内容</button></section>;
-  if (error) return <section><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}</section>;
-  if (!index) return <p>正在读取玩法…</p>;
-  if (!index.runtime_gate.runtime_enabled) return <p>课程暂未开放。</p>;
+  if (error) return <section><OffscreenEntry origin={view} search={search}/><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}</section>;
+  if (!index) return <section><OffscreenEntry origin={view} search={search}/><p>正在读取玩法…</p></section>;
+  if (!index.runtime_gate.runtime_enabled) return <section><OffscreenEntry origin={view} search={search}/><p>课程暂未开放。</p></section>;
   const availableWays = playways.filter(way => way.mode !== 'rhyme' || (index.listening_programs ?? []).some(program => program.kind === 'rhyme' && (way.scenes as readonly string[]).includes(program.scene_id)));
-  const d14 = index.scenes.find(scene => scene.scene_id === 'D14');
-  const showChoicePractice = !!d14 && (!search || ['听音选图', '选图练习', d14.title, d14.scene_id].some(s => s.toLocaleLowerCase().includes(search)));
-  const matches = availableWays.filter(way => !search || [way.title, way.description, way.materials, ...way.steps, ...index.scenes.filter(scene => (way.scenes as readonly string[]).includes(scene.scene_id)).flatMap(scene => [scene.title, scene.scene_id, ...scene.dialogue_lines.map(line => line.text_en), ...index.word_cards.filter(card => card.source_scenes.includes(scene.scene_id)).map(card => card.word_en)])].some(value => value.toLocaleLowerCase().includes(search)));
-  return <section className="home-playways ux-learning-ways"><header className="ux-learning-intro"><h1 className="ux-sr-only" tabIndex={-1}>学习</h1><p className="product-muted">同一场景，换种方式玩。</p></header><nav className="ux-learning-discovery" aria-label="学习目录"><button type="button" aria-pressed={view==='ways'} onClick={() => selectView('ways')}>按玩法</button><button type="button" aria-pressed={view==='scenes'} onClick={() => selectView('scenes')}>按场景</button></nav><form className="course-search" role="search" onSubmit={event => { event.preventDefault(); setSearch(String(new FormData(event.currentTarget).get('q') ?? '').trim().toLocaleLowerCase()); }}><label htmlFor="playway-query">找玩法或课程</label><div className="course-search-field"><input key={query.get("q")??""} defaultValue={query.get("q")??""} id="playway-query" name="q" type="search" placeholder="输入玩法、场景或单词"/><button type="submit">搜索</button></div></form>{(view==='ways' || !!search) && <><h2 tabIndex={-1} id="learn-methods">按玩法</h2><div className="formal-grid">{matches.map(way => {
-    const scene = index.scenes.find(s => (way.scenes as readonly string[]).includes(s.scene_id));
-    const cover = index.event_frames.find(f => f.scene_id === scene?.scene_id)?.image;
-    return scene ? <Link className="formal-card" id={`learn-playway-${way.id}`} to={`/play/${way.id}`}
-      state={{playwayReturn:{playId:way.id,search:location.search}}} key={way.id}><div className="ux-learning-art">{cover && <CourseImage src={`${courseAssetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</div><strong>{way.title}</strong><span>{way.description}</span></Link> : null;
-  })}{showChoicePractice && <Link className="formal-card" id="learn-playway-choice-practice" to="/play/choice-practice"
-      state={{playwayReturn:{playId:'choice-practice',search:location.search}}}><strong>听音选图</strong><span>听提示、选图片，每轮五题</span></Link>}</div>{!matches.length && !showChoicePractice && <p role="status">没有找到匹配的玩法，可查看场景搜索结果。</p>}</>}{(view==='scenes' || !!search) && <Suspense fallback={<p role="status">正在读取场景…</p>}><SceneDirectory title="按场景找内容" showSearch={false}/></Suspense>}<Link className="button-link" to="/today">返回首页</Link></section>;
+  const choice=index.scenes.find(scene=>scene.scene_id==='D14'&&(scene.choice_practice||scene.segmented));
+  const choiceCover=choice?.choice_practice?.options[1]?.image;
+  const book=index.scenes.find(scene=>scene.licensed_level_id==='SP.READALOUD');
+  const bookCover=book&&index.event_frames.find(frame=>frame.scene_id===book.scene_id)?.image;
+  const hit=(...text:string[])=>!search||text.some(t=>t.toLocaleLowerCase().includes(search));
+  return <section className="home-playways ux-learning-ways ux-v34-ways"><h1 tabIndex={-1} className="ux-sr-only">学习</h1><nav className="ux-learning-discovery ux-kid-learning" aria-label="学习目录"><Link className="kid-learning-entry" to="/kids" state={{kidOrigin:location}}>儿童模式</Link><button type="button" aria-pressed={view==='scenes'} onClick={()=>selectView('scenes')}>按场景</button><button type="button" aria-pressed={view==='ways'} onClick={()=>selectView('ways')}>按玩法</button></nav>
+    <form className="course-search" role="search" onSubmit={event=>{event.preventDefault();setSearch(String(new FormData(event.currentTarget).get('q')??'').trim().toLocaleLowerCase());}}><div className="course-search-field"><input key={search} aria-label="搜索玩法或课程" name="q" type="search" defaultValue={search} placeholder="输入玩法、场景或单词"/><button type="submit">搜索</button></div></form>
+    {view==='scenes' ? <Suspense fallback={<p>正在读取场景…</p>}><SceneDirectory title="按场景找内容" showSearch={false}/></Suspense> : <>
+      <section><h2>孩子练一练</h2>{hit('听音选图','先听一句，再从图片中选择')&&<WayCard id="choice-practice" to="/play/choice-practice" label="听音选图" detail={choice?'先听一句，再从图片中选择。':'先听再选图；当前练习资源暂不可用。'} cover={choiceCover} state={{playwayReturn:{playId:'choice-practice',search:location.search}}}/>}
+      {hit('自然拼读','听辨字母声音独立首读')&&<WayCard to="/learn?view=scenes&scope=phonics" label="自然拼读" detail="从听辨、字母与声音到独立首读。" graphic="phonics"/>}</section>
+      <section><h2>家长陪伴</h2>{hit('文字与阅读','亲子共读阅读专项')&&<WayCard to="/learn?view=scenes&scope=reading" label="文字与阅读" detail="找亲子共读或阅读专项。" cover={bookCover} graphic="reading"/>}
+      </section>
+      <details><summary>更多已有玩法</summary><div className="row">{availableWays.filter(w=>hit(w.title,w.description)).map(w=><Link key={w.id} className="button-link" to={'/play/'+w.id} state={{playwayReturn:{playId:w.id,search:location.search}}}>{w.title}</Link>)}</div></details>
+    </>}
+  </section>;
+}
+function WayCard({id,to,label,detail,cover,graphic,state}:{id?:string;to:string;label:string;detail:string;cover?:string|undefined;graphic?:'phonics'|'reading';state?:unknown}) {
+ return <Link id={id?'learn-playway-'+id:undefined} className="ux-v34-ways-card" to={to} state={state}><span aria-hidden="true" className="v34-cover">
+  {cover?<CourseImage src={courseAssetBase+cover} alt="" loading="lazy" variant="thumbnail"/>:<svg viewBox="0 0 180 150" aria-hidden="true"><rect width="180" height="150" fill="#efe8d9"/>{graphic==='phonics'?<><rect x="20" y="51" width="140" height="54" rx="12" fill="#d9e7db"/><text x="90" y="84" textAnchor="middle" fontSize="25" fontWeight="700" fill="#204337">m a t</text></>:<path d="M90 56q-22-14-49-3v47q30-8 49 4 19-12 49-4V53q-27-11-49 3zm0 0v48" fill="#d9e7db" stroke="#356255" strokeWidth="4" strokeLinejoin="round"/>}</svg>}</span><span className="v34-copy"><span><strong>{label}</strong><small>{detail}</small></span><b aria-hidden="true">›</b></span></Link>;
 }
 export default function PlaywayPage() {
   const { playId } = useParams(); const { index, error } = useCourseIndex(playId === 'choice-practice' ? 'D14' : undefined);
-  const location = useLocation();
+  const location = useLocation(),navigate=useNavigate();
   const returnTo = (location.state as {playwayReturn?: {playId?:string;search?:string}} | null)?.playwayReturn;
   const validReturn = !!returnTo && returnTo.playId === playId;
-  const back = {pathname:'/learn',search:validReturn ? returnTo.search ?? '' : ''};
+  const fromHome=Boolean((location.state as {originHome?:boolean}|null)?.originHome);
+  const back = {pathname:fromHome?'/today':'/learn',search:validReturn ? returnTo.search ?? '?view=ways' : fromHome?'':'?view=ways'};
   const way = playways.find(item => item.id === playId);
   if (error) return <section><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}</section>;
   if (!index) return <p>正在读取玩法…</p>;
   if (playId === 'choice-practice') {
     const practice = index.scenes.find(scene => scene.scene_id === 'D14')?.choice_practice;
-    return <section className="ux-learning-way-detail"><Link className="ux-learning-back" to={back} state={validReturn ? {playwayReturn:returnTo} : undefined}>返回玩法</Link>
+    return <section className="ux-learning-way-detail"><Link className="ux-learning-back" to={back} state={validReturn ? {playwayReturn:returnTo} : undefined} onClick={e=>{if(fromHome&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){e.preventDefault();navigate(-1);}}}>{fromHome?'返回首页':'返回玩法'}</Link>
       <h1>听音选图</h1>{practice ? <ChoicePractice practice={practice} stopParent={stopOtherPlayback}/> : <p role="status">选图练习暂不可用，请检查课程资源。</p>}</section>;
   }
   if (!way) return <section><h1>没有找到这个玩法</h1><Link to="/today">返回首页</Link></section>;

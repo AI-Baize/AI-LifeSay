@@ -32,11 +32,25 @@
 @media(min-width:680px){.ux-listen-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:280px){.ux-listen-grid,.ux-listen-actions{grid-template-columns:1fr}}
 
-.listen-scene-modal{position:fixed}
-.listen-scene-modal .ux-picker-close{position:absolute;top:7px;right:12px;margin:0;padding:0;min-width:48px;min-height:48px;font-size:1.35rem}
-.listen-scene-modal .listen-picker-header{padding-inline-end:68px}
-.listen-scene-modal .ux-picker-filters{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
-.listen-scene-modal .ux-picker-filters button{font-size:.875rem;margin:0;min-height:48px}
-.listen-scene-modal .ux-picker-filters button[aria-pressed=true]{background:var(--product-brand-dark);color:#fff}
-.listen-scene-modal .listen-text-option{min-height:48px}
-.listen-scene-modal .listen-text-option small{display:block;font-size:.8125rem;font-weight:400;color:#526879}
+.ux-family-story-page-image{display:block;width:min(100%,480px);height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:.65rem;margin:.4rem 0}
+
+/* Story only: the generic numbered audio list is a horizontal flex row. */
+.ux-story-detail,.listen-queue.ux-story-queue { min-inline-size:0; }
+.ux-story-detail h2,.ux-story-queue summary { overflow-wrap:anywhere; }
+.ux-story-pictures { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; inline-size:100%; max-inline-size:38rem; margin:.5rem auto; }
+.ux-story-pictures>img { display:block; inline-size:100%; max-inline-size:100%; min-inline-size:0; block-size:auto; aspect-ratio:4/3; object-fit:contain; border-radius:.7rem; background:#f1f7f2; }
+.ux-story-text { display:grid; grid-template-columns:minmax(0,1fr); gap:.3rem; min-inline-size:0; text-align:start; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+.ux-story-detail>.ux-story-text { padding:.65rem .8rem; margin-block:.7rem; border-radius:.65rem; background:#f4f8f7; }
+.ux-story-en { font-size:clamp(1rem, .94rem + .33vw, 1.25rem); line-height:1.55; }
+.ux-story-zh { font-size:clamp(.9375rem, .9rem + .25vw, 1.125rem); line-height:1.65; color:#374e5c; line-break:strict; }
+.listen-queue.ux-story-queue>ol { margin-block:.5rem; padding-inline:0; }
+.listen-queue.ux-story-queue>ol>li { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; gap:.35rem; min-inline-size:0; padding:.65rem 0; }
+.listen-queue.ux-story-queue>ol>li+li { border-top:1px solid var(--product-border,#d9e2e8); }
+.listen-queue.ux-story-queue>ol>li::before { content:none; }
+.listen-queue.ux-story-queue>ol>li>p { margin:0; overflow-wrap:anywhere; }
+.listen-queue.ux-story-queue>ol>li>button { display:block; inline-size:100%; max-inline-size:100%; min-block-size:44px; white-space:normal; }
+.ux-story-segment { font-size:.875rem; color:#526879; }
+@media (min-width:560px) {
+  .ux-story-pictures.has-multiple { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+

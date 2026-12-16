@@ -198,7 +198,7 @@ public class ListeningAlarms extends BroadcastReceiver {
             }
         }
         String status = "missed";
-        if (!scenes.isEmpty() && now-at <= LATE_LIMIT) {
+        if (!ListeningService.childQuiet() && !scenes.isEmpty() && now-at <= LATE_LIMIT) {
             if (vibrate) vibrateForAlarm(c);
             Intent play = ListeningService.playIntent(c,new JSONArray(scenes),"immersion",0,0)
                 .putExtra("scheduledAt",at).putExtra("playCount",playCount)

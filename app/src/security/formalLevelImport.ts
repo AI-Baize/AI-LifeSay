@@ -1,3 +1,4 @@
+import { CONTROLLED_PROFILE, assertControlledReaderManifest, openReaderR21 } from './controlledReaderIntake';
 // Candidate V3 protocol, isolated database and pinned production trust. No test-key fallback.
 import Dexie from 'dexie';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -5,7 +6,7 @@ import { validateFormalLicense } from './formalLicenseSchema';
 import { formalTrust, isOperationTestBuild, isLocalProductionAcceptanceBuild, isFormalIdentityVerificationBuild } from './formalLevelTrust';
 import { maxRuntimeJsonBytes, maxRuntimeScenes, runtimeCatalogPath, runtimeScenePath, validateRuntimeCatalog, validateRuntimeLesson } from './formalRuntimeSchema';
 import { unbase64, sha256, verifyEnvelope, encode, SignatureVerificationError, type SignedEnvelope } from './protocol';
-export type Resource={path:string;mime:string;file:string;bytes:number;sha256:string;nonce:string;wrapped_rk:{nonce:string;ciphertext:string}};
+export type Resource={plaintext_sha256?:string;path:string;mime:string;file:string;bytes:number;sha256:string;nonce:string;wrapped_rk:{nonce:string;ciphertext:string}};
 export type Manifest={profile?:string;release_status?:string;approval_ref?:string;schema:number;product_id:string;app_id:string;level_id:string;level_version:string;resources:Resource[]};
 export type License={schema:string;request_id:string;license_id:string;product_id:string;app_id:string;device_fingerprint:string;perpetual:boolean;environment?:string;project_id?:string;levels:{level_id:string;level_version:string;manifest_hash:string;wrapped_lk:string}[]};
 type Installed={id:string;signed:SignedEnvelope;manifest:Manifest;hash:string;blobPrefix?:string;files?:Record<string,Uint8Array<ArrayBuffer>>;archiveName?:string;importedAt?:number};
@@ -27,7 +28,8 @@ async function verifyImportedFile<T>(signed: SignedEnvelope, trust: JsonWebKey, 
 }
 const isSpecialty = (id:string) => /^(?:SP\.READALOUD|SP\.DECODING)$/.test(id);
 const isAllowedLevel = (id:string) => /^SG0[1-3]\.0[1-4]$/.test(id) || isSpecialty(id) || id === 'SP.HIK';
-function assertRuntimeManifest(m:Manifest){
+export function assertRuntimeManifest(m:Manifest){
+ if(m.profile===CONTROLLED_PROFILE){assertControlledReaderManifest(m);return;}
  if(isSpecialty(m.level_id) && m.profile!=='lifesay-runtime-v3') throw Error('专项课程格式无效');
  if(m.level_id==='SP.HIK' && m.profile!=='lifesay-runtime-v3') throw Error('HIK课程格式无效');
  const allowedStatus=m.release_status==='approved'||(isOperationTestBuild()&&m.release_status==='internal_test'&&m.approval_ref==='INTERNAL-TEST-ONLY')||(isLocalProductionAcceptanceBuild()&&m.release_status==='local_production_acceptance'&&m.approval_ref==='LOCAL-PRODUCTION-ACCEPTANCE-20261106')||
@@ -74,6 +76,7 @@ export async function importFormalLevelArchive(file:File,onProgress?:(completed:
   const signed=parse(envelope) as SignedEnvelope;const child=await verifyImportedFile<Manifest>(signed,trust,'archive'),m=child.value;
   if(m.schema!==3||m.app_id!=='org.aibaize.lifesay'||m.product_id!=='aienglish'||!isAllowedLevel(m.level_id)||typeof m.level_version!=='string'||!m.level_version||m.level_version.length>80||!Array.isArray(m.resources)||!m.resources.length||m.resources.length>4095||(expected&&(m.level_id!==expected.level_id||m.level_version!==expected.level_version||child.hash!==expected.manifest_hash)))throw Error('小级清单不匹配');
   assertRuntimeManifest(m);
+  if(m.profile===CONTROLLED_PROFILE && (await native.formalIdentity()).environment!=='production') throw Error('受控读本仅接受正式设备身份');
   covered.add(manifestPath);const pathPrefix=manifestPath==='manifest.json'?'':`levels/${m.level_id}/`;const paths=new Set<string>();
   for(const r of m.resources){safe(r.path);safe(r.file);if(paths.has(r.path)||!/^[a-f0-9]{64}$/.test(r.sha256)||r.file!==`blobs/${r.sha256}.bin`||unbase64(r.nonce).length!==12||!Number.isSafeInteger(r.bytes)||r.bytes<16||typeof r.mime!=='string'||!r.mime||!r.wrapped_rk||unbase64(r.wrapped_rk.nonce).length!==12||unbase64(r.wrapped_rk.ciphertext).length!==48)throw Error('资源描述无效');paths.add(r.path);const path=pathPrefix+r.file;covered.add(path);if(!entries[path]||entries[path].size!==r.bytes)throw Error('密文缺失或长度无效');resources.push({id:prefix+m.level_id+':'+r.file,path,sha256:r.sha256,bytes:r.bytes});}
   staged.push({id:`${m.level_id}:${child.hash}`,signed,manifest:m,hash:child.hash,blobPrefix:prefix+m.level_id+':',archiveName:file.name,importedAt});
@@ -155,7 +158,7 @@ const verifiedGrants=sessionCache(1, async (_scope:'device')=>{
   try{
    const license=(await verifyEnvelope<License>(saved.signed,trust)).value;validateFormalLicense(license,identity.environment);
    if(license.device_fingerprint!==fp||!['lifesay-license-v3','lifesay-license-v4'].includes(license.schema)||license.product_id!=='aienglish'||license.app_id!=='org.aibaize.lifesay'||license.perpetual!==true||!Array.isArray(license.levels)||!(await native.hasFormalRequest({requestId:license.request_id})).known)continue;
-   for(const grant of license.levels){const key=`${grant.level_id}:${grant.manifest_hash}`;if(!grants.has(key))grants.set(key,grant);}
+   for(const grant of license.levels){const key=`${grant.level_id}:${grant.manifest_hash}`;if(!grants.has(key))grants.set(key,grant);if(license.schema==='lifesay-license-v4'&&identity.environment==='production'&&!grants.has('controlled:'+key))grants.set('controlled:'+key,grant);}
   }catch{/* Invalid locally stored licenses cannot authorize new reads. */}
  }
  return grants;
@@ -166,7 +169,7 @@ const authorizedRow=sessionCache(40,async (id:string)=>{
  const row=await db.table<Installed>('levels').get(id);if(!row)throw Error('没有找到课程资源');
  const verified=await verifyEnvelope<Manifest>(row.signed,trust);const m=verified.value;
  if(verified.hash!==row.hash||id!==`${m.level_id}:${verified.hash}`||JSON.stringify(m)!==JSON.stringify(row.manifest)||m.schema!==3||m.app_id!=='org.aibaize.lifesay'||m.product_id!=='aienglish')throw Error('课程清单校验失败');assertRuntimeManifest(m);
- const entry=(await verifiedGrants('device')).get(id);
+ const entry=(await verifiedGrants('device')).get(m.profile===CONTROLLED_PROFILE ? 'controlled:'+id : id);
  if(!entry||entry.level_version!==m.level_version)throw Error('此课程尚未获得本机许可');return {row,entry};
 });
 const listInstalled=sessionCache(1,async (_scope:'device')=>{
@@ -177,6 +180,13 @@ const listInstalled=sessionCache(1,async (_scope:'device')=>{
  return result;
 });
 export const listFormalLevels=()=>listInstalled('device');
+export async function openFormalControlledReader(id:string){
+ const grant=await authorizedRow(id);
+ if(grant.row.manifest.profile!==CONTROLLED_PROFILE) throw Error('不是受控读本资源');
+ const accepted=assertControlledReaderManifest(grant.row.manifest);
+ const resources=await openAuthorizedResources(grant);
+ return openReaderR21(async(path:string)=>(await resources.readResource(path)).plain,accepted);
+}
 async function openAuthorizedResources({row, entry}: Awaited<ReturnType<typeof authorizedRow>>){
  const raw=unbase64((await native.unwrapFormal({wrapped:entry.wrapped_lk})).key);
  const lk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).finally(()=>raw.fill(0));
@@ -200,7 +210,7 @@ async function openAuthorizedResources({row, entry}: Awaited<ReturnType<typeof a
   const {plain,mime}=await mediaBytes(path);
   try { return URL.createObjectURL(new Blob([plain],{type:mime})); } finally { plain.fill(0); }
  }
- return {manifest:row.manifest,json,media,mediaBytes};
+ return {manifest:row.manifest,json,media,mediaBytes,readResource};
 }
 
 async function openLegacyRuntime(opened: Awaited<ReturnType<typeof openAuthorizedResources>>) {

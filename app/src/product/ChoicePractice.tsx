@@ -1,3 +1,4 @@
+import {useLearningRecord} from './useLearningRecord';
 import {AppModal} from './AppModal';
 import {useEffect,useRef,useState} from 'react';
 import {courseResourceUrl,releaseCourseUrl} from '../security/courseVault';
@@ -11,6 +12,7 @@ function shuffle(){
  return result;
 }
 export function ChoicePractice({practice,stopParent}:{practice:Practice;stopParent:()=>void}){
+ const record=useLearningRecord();
  const trigger=useRef<HTMLButtonElement>(null);
  const [urls,setUrls]=useState<string[]|null>(null);
  const [failed,setFailed]=useState(false);
@@ -60,9 +62,9 @@ export function ChoicePractice({practice,stopParent}:{practice:Practice;stopPare
   {round===5?<><p>这一轮结束了。</p><button onClick={start}>再玩一次</button></>:<>
    <p>先播放提示，听一听，再选择一张图片。</p><button onClick={()=>void play()} disabled={playing}>播放提示</button>
    {audioError&&<p role="status">提示音暂时无法播放，请重试或退出练习。</p>}
-   <div className="choice-practice-grid">{order.map((i,position)=><button key={i} disabled={!listened} aria-label={`图片选项 ${position+1}`} onClick={()=>setAnswer(i)}><img src={urls[i]} alt=""/></button>)}</div>
+   <div className="choice-practice-grid">{order.map((i,position)=><button key={i} disabled={!listened} aria-label={`图片选项 ${position+1}`} onClick={()=>{setAnswer(i);record({title:'听音选图',kind:'听音选图',detail:'第 '+(round+1)+' 题',done:false});}}><img src={urls[i]} alt=""/></button>)}</div>
    {answer!==null&&<p role="status">{answer===cues[round]?'选好了，可以继续。':'再听一次，也可以换一张。'}</p>}
-   {answer===cues[round]&&<button onClick={()=>{player.cancel();setPlaying(false);setRound(round+1);setAnswer(null);setListened(false);}}>继续</button>}
+   {answer===cues[round]&&<button onClick={()=>{if(round===4)record({title:'听音选图',kind:'听音选图',detail:'本轮已结束',done:true});player.cancel();setPlaying(false);setRound(round+1);setAnswer(null);setListened(false);}}>继续</button>}
   </>}
   <button onClick={leave}>退出练习</button>
  </AppModal>}</>;

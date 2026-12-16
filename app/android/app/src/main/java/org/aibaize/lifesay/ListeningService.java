@@ -19,6 +19,15 @@ public class ListeningService extends Service {
     private static volatile JSONObject snapshot = new JSONObject();
     private static volatile boolean active;
     private static ListeningService instance; // Main looper only.
+    private static volatile String childQuietToken;
+    static boolean childQuiet() {return childQuietToken!=null;}
+    static void setChildQuiet(String token, boolean active) {
+        if (active) {
+            childQuietToken=token;
+            // Stopping rather than pausing prevents auto-resume on audio focus.
+            if (instance!=null && busy()) instance.end("idle");
+        } else if(token.equals(childQuietToken)) childQuietToken=null;
+    }
     private String manualCache;
     private int requestedStartMs;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -175,6 +184,14 @@ public class ListeningService extends Service {
             case "previous": skip(-1); break;
             case "next": skip(1); break;
             case "play":
+                if(childQuiet()){
+                    // A start requested just before quiet can still be queued by Android.
+                    // Satisfy the foreground-service contract and terminate without audio.
+                    startForeground(NOTICE,notification("阅读期间不播放"));
+                    long suppressedAt=intent.getLongExtra("scheduledAt",0);
+                    if(suppressedAt>0) ListeningAlarms.playbackResult(this,suppressedAt,"missed");
+                    end("idle");break;
+                }
                 if (scheduledAt>0) ListeningAlarms.playbackResult(this,scheduledAt,"failed");
                 reset();
                 manualCache=intent.getStringExtra("manualCache");
@@ -183,7 +200,7 @@ public class ListeningService extends Service {
                 roundsRemaining=Math.max(1,Math.min(10,intent.getIntExtra("playCount",1)));
                 kind=intent.getStringExtra("kind");
                 manualPlayback=intent.getBooleanExtra("manualPlayback",false);
-                repeatQueue=manualPlayback
+                repeatQueue=manualPlayback && intent.getBooleanExtra("repeatQueue",true)
                     && ("immersion".equals(kind) || "rhyme".equals(kind) || "story".equals(kind));
                 identity=intent.getStringExtra("scenes");
 

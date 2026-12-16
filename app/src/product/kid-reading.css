@@ -1,0 +1,34 @@
+/* Two title-only global links; the reading route is unchanged. */
+.ux-shortcuts.ux-kid-home {margin:.3rem 0 .95rem;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.ux-shortcuts.ux-kid-home > .ux-entry {display:grid;place-items:center;justify-content:center;align-items:center;min-height:58px;text-align:center;padding:.55rem .35rem;font-size:1rem}
+.product-route-content[hidden]{display:none!important}
+.ux-learning-discovery.ux-kid-learning {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.48rem;margin:0 0 .95rem}
+.ux-kid-learning :is(button,.kid-learning-entry){display:grid;place-items:center;text-align:center;min-width:0;min-height:48px;padding:.35rem .24rem;color:var(--ux-ink);background:#e5f4fa;border:1px solid #cbdde4;border-radius:.83rem;box-shadow:none;text-decoration:none;font-size:1rem;font-weight:600;line-height:1.35}
+.ux-kid-learning button[aria-pressed="true"]{border-color:#087d9c;box-shadow:inset 0 0 0 1px #087d9c;color:#17485c}
+.ux-kid-home > .ux-entry:focus-visible,.ux-kid-learning :is(button,.kid-learning-entry):focus-visible{outline:2px solid #087d9c;outline-offset:2px}
+.kid-page {display:grid;gap:12px}
+.kid-page h1,.kid-page h2,.kid-page p {margin:0}
+.kid-setup {min-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 46px);display:flex;flex-direction:column;gap:15px}
+.kid-setup header p,.kid-reader .kid-hint {color:#3e5860}
+.kid-step {display:grid;gap:8px}
+.kid-step h2 {font-size:1rem;color:#205d58}
+.kid-step button {min-height:48px;text-align:left}
+.kid-step button small {display:block;margin-top:3px;font-weight:400}
+.kid-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kid-choices button[aria-pressed=true] {border:2px solid #286f69;background:#e4f0eb;color:#193b39}
+.kid-start {position:sticky;bottom:0;margin-top:auto;display:grid;gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--surface,#f5f8f6);z-index:1}
+.kid-start button,.kid-reader button {min-height:48px}
+html:has(.kid-setup) .product-nav {display:none}
+.kid-reader {padding-bottom:1rem}
+.kid-reader .kid-bar,.kid-reader .kid-frame-meta {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kid-reader .kid-mode {border-radius:999px;padding:4px 10px;background:#d8ebe5;color:#20544e;font-weight:800}
+.kid-picture {position:relative;isolation:isolate;overflow:hidden;border-radius:13px;background:#f0eadc;touch-action:pan-y}
+.kid-picture .formal-picture {width:100%;display:block;margin:0;padding:0;aspect-ratio:4/3;border:0;box-shadow:none}
+.kid-picture .formal-picture img {display:block;width:100%;height:100%;max-height:none;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.kid-reader .kid-arrow {position:absolute;top:50%;transform:translateY(-50%);opacity:.1;min-width:48px;min-height:48px;padding:0;background:#233a30;color:white;border:0;display:grid;place-items:center}
+.kid-reader .kid-arrow:focus-visible {opacity:1;outline:3px solid #15615a;outline-offset:2px}
+.kid-arrow.prev {left:6px}.kid-arrow.next {right:6px}
+.kid-status {min-height:1.4em}
+.kid-finish {display:grid;gap:12px;background:#e8f2ee;border-radius:14px;padding:12px}
+.kid-finish div,.kid-exit-actions {display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:340px){.ux-kid-learning button,.ux-kid-learning .kid-learning-entry{font-size:.85rem}.kid-choices{grid-template-columns:1fr}}

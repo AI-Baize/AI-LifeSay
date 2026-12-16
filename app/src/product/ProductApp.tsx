@@ -3,19 +3,35 @@ import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { activities, contentVersion, findActivity, isMarket, makeGroup, modeNames, type Activity } from './catalog';
-import { localDate, localWeek, retained, useProductStore } from './store';
+import { localDate, localWeek, retained, useProductStore, type Experience } from './store';
+import {experienceTime,historyWindow,inHistoryWindow,recentExperiences,resumableExperience,resumeExperienceUrl,type LearningRecord} from './learningHistory';
+import './learning-v34.css';
+import {useCourseIndex} from './formalCourseData';
+import {formalResumeUrl,useVerifiedFormalResume} from './formalResume';
+import {kidFrames,kidGroups,kidQueue} from './kidReading';
 import LearningPage from './LearningPage';
 import { ParentDisclosure } from '../components/ParentDisclosure';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import Playway, { HomePlayways } from './HomePlayways';
 import { HomeGuide } from './HomePreferences';
 import { dismissTopModal } from './AppModal';
+import { OffscreenEntry } from './OffscreenEntry';
+import { CourseSearch } from './CourseSearch';
 import './product.css';
 import './ux-v21.css';
+import './kid-reading.css';
+import './offscreen-family.css';
 
 const Legacy = import.meta.env.MODE !== 'market-free' && import.meta.env.MODE !== 'encrypted' && import.meta.env.MODE !== 'free' && import.meta.env.MODE !== 'release-prep' ? lazy(() => import('./LegacyBridge')) : null;
 const Evening = import.meta.env.MODE !== 'market-free' && import.meta.env.MODE !== 'encrypted' && import.meta.env.MODE !== 'free' && import.meta.env.MODE !== 'release-prep' ? lazy(() => import('./LegacyEvening')) : null;
+const KidsReading = lazy(() => import('./KidsReading'));
 const Listening = lazy(() => import('./ListenCenter'));
+const OffscreenFamily = lazy(() => import('./OffscreenFamily'));
+function ListenOffscreenRedirect(){
+  const [query]=useSearchParams();
+  const tab=query.get("tab");
+  return <Navigate replace to={"/listen?kind="+(tab==="music"?"rhyme":tab==="stories"?"story":"immersion")}/>;
+}
 const ListeningSchedules = lazy(() => import('./ListeningSchedules'));
 const LicensedLearning = import.meta.env.MODE === 'release-prep' ? lazy(() => import('./LicensedLearning')) : null;
 const ResourceCenter = import.meta.env.MODE === 'release-prep' ? lazy(() => import('../security/FormalResourceCenter')) : lazy(() => import('../security/ResourceCenter'));
@@ -31,24 +47,56 @@ function Modes({ activity, group = [activity.id] }: { activity: Activity; group?
   const { pathname } = useLocation();
   return <div className="product-modes">{activity.modes.map(mode => <Link className="button-link" key={mode} state={{ returnTo: pathname }} to={`/learn/play/${activity.id}?mode=${mode}&group=${makeGroup(activity.id, group, mode).join(',')}`}>{modeNames[mode]}</Link>)}</div>;
 }
-function QuickLink({to,title,description}: {to:string;title:string;description:string}) {
+function QuickLink({to,title,description,state}: {to:string;title:string;description:string;state?:unknown}) {
   const descriptionId = useId();
-  return <Link className="ux-entry" to={to} aria-label={title} aria-describedby={descriptionId}><span><strong>{title}</strong><small id={descriptionId}>{description}</small></span><span aria-hidden="true">›</span></Link>;
+  return <Link className="ux-entry" to={to} state={state} aria-label={title} aria-describedby={descriptionId}><span><strong>{title}</strong><small id={descriptionId}>{description}</small></span><span aria-hidden="true">›</span></Link>;
+}
+function useVerifiedKidResume(candidate: LearningRecord|undefined) {
+  const saved=candidate?.kid, id=saved?.position.ids[saved.position.scene];
+  const {index,error}=useCourseIndex(id);
+  if(!candidate||!saved||!index||error||!inHistoryWindow(candidate.at) || candidate.done)return undefined;
+  const selected=kidQueue(kidGroups(index),saved.position.ids);
+  const target=selected[saved.position.scene]?.scene;
+  if(!target||selected.length!==saved.position.ids.length||selected.some((e,i)=>e.scene.scene_id!==saved.position.ids[i]||(e.scene.segmented?.packageId??index.revision_id)!==saved.versions[i]))return undefined;
+  return kidFrames(target,index.event_frames)[saved.position.frame] ? candidate : undefined;
+}
+function HomeResume({legacy}:{legacy:Experience|undefined}) {
+  const location=useLocation();
+  const candidate=useProductStore(s=>s.data.learningHistory.find(e=>e.kid&&!e.done&&inHistoryWindow(e.at)));
+  const kid=useVerifiedKidResume(candidate);
+  const formalCandidate=useProductStore(s=>s.data.learningHistory.find(e=>e.formal&&!e.done&&inHistoryWindow(e.at)));
+  const formal=useVerifiedFormalResume(formalCandidate);
+  if(formal && formal.at>=(kid?.at??0) && formal.at>=(legacy?experienceTime(legacy)??0:0))return <section className="card ux-v34-resume" aria-label="上次学习"><div><strong>{formal.title}</strong><small>{formal.kind} · {formal.detail}</small></div><Link className="button-link primary" to={formalResumeUrl(formal,'home')}>继续上次</Link></section>;
+  if(kid && (!legacy || kid.at>(experienceTime(legacy)??0)))return <section className="card ux-v34-resume" aria-label="上次学习"><div><strong>{kid.title}</strong><small>儿童模式 · {kid.detail}</small></div><Link className="button-link primary" to="/kids" state={{kidOrigin:location,historyId:kid.id}}>继续上次</Link></section>;
+  if(!legacy)return null;
+  const title=findActivity(legacy.group[legacy.unit]??'')?.title;
+  return <section className="card ux-v34-resume" aria-label="上次学习"><div><strong>{title}</strong><small>{modeNames[legacy.mode]} · 第 {legacy.frame+1} 张</small></div><Link className="button-link primary" to={resumeExperienceUrl(legacy)} state={{returnTo:'/today'}}>继续上次</Link></section>;
 }
 function Home() {
+  const location = useLocation();
   const prefs = useProductStore(state => state.data.prefs);
-  const resume = useProductStore(state => state.data.experiences.find(e => e.endedAt === null && e.version === contentVersion && e.group.every(id => !!findActivity(id)) && !!findActivity(e.group[e.unit] ?? '')?.frames[e.frame]));
+  const experiences=useProductStore(state=>state.data.experiences);
+  const resume=recentExperiences(experiences).find(e=>resumableExperience(e));
   if (!FormalCourseList) return <LegacyHome/>;
-  return <section className="ux-home" aria-labelledby="home-brand"><h1 id="home-brand" tabIndex={-1}>AI-LifeSay</h1><HomeGuide/>{resume && <section className="card ux-home-resume"><h2>继续上次</h2><p>{findActivity(resume.group[resume.unit] ?? '')?.title} · 第 {resume.frame + 1} 张</p><Link className="button-link primary" to={`/learn/play/${resume.group[0]}?mode=${resume.mode}&resume=${resume.id}`}>继续上次</Link></section>}<section className="ux-home-quick" aria-labelledby="home-quick-title"><h2 id="home-quick-title">今天想试什么</h2><div className="ux-shortcuts">
-    <QuickLink to="/learn?view=scenes" title="学一个生活场景" description="按主题找课程"/>
-    <QuickLink to="/listen" title="听一会儿" description="故事、音乐与定时"/>
-  </div></section><Suspense fallback={<p role="status">正在读取课程…</p>}><FormalCourseList key={prefs.age} embedded/></Suspense></section>;
+  return <section className="ux-home" aria-labelledby="home-brand">
+    <h1 id="home-brand" tabIndex={-1}>AI-LifeSay</h1>
+    <nav className="ux-shortcuts ux-kid-home" aria-label="全局模式">
+      <Link className="ux-entry" to="/kids" state={{kidOrigin:location}}><strong>儿童模式</strong></Link>
+      <Link className="ux-entry" to="/learn?view=scenes"><strong>场景学习</strong></Link>
+    </nav>
+    <CourseSearch compact/>
+    <HomeResume legacy={resume}/>
+    <Suspense fallback={<p role="status">正在读取课程…</p>}><FormalCourseList key={prefs.age} embedded showSearch={false}/></Suspense>
+    {prefs.ageConfirmed && ['A00','A01'].includes(prefs.age) && <OffscreenEntry origin="home"/>}
+    <Link className="button-link" to="/play/choice-practice" state={{originHome:true}}>听音选图</Link>
+    <HomeGuide/>
+  </section>;
 }function LegacyHome() {
   const d = useProductStore(s => s.data), location = useLocation();
   const [guideOpen, setGuideOpen] = useState(() => { try { return localStorage.getItem('aienglish-first-guide-v1') !== 'done'; } catch { return true; } });
   const current = findActivity(d.selected) ?? activities[0];
   const resume = d.experiences.find(e => e.endedAt === null && e.version === contentVersion && e.group.every(id => !!findActivity(id)));
-  return <Page title="一起学英语">
+  return <Page title="一起学英语"><OffscreenEntry origin="home"/>
     {guideOpen && <section className="first-guide" aria-labelledby="first-guide-title"><div><span className="first-guide-kicker">第一次使用</span><h2 id="first-guide-title">三步开始一次轻松体验</h2><ol><li>选一张熟悉的图片。</li><li>点图片听一遍，也可以点句子前的喇叭重听。</li><li>陪孩子试一试，想结束时随时返回。</li></ol></div><button className="first-guide-dismiss" onClick={() => { try { localStorage.setItem('aienglish-first-guide-v1', 'done'); } catch { /* Keep the guide dismissible if storage is unavailable. */ } setGuideOpen(false); }}>开始体验</button></section>}
     {(location.state as { finished?: boolean } | null)?.finished && <p role="status" className="notice">本次体验已结束。体验进度与能力观察分开，不会自动打分。</p>}
     {!d.accepted && <p>先选一项内容试试，无需注册账号。</p>}
@@ -75,7 +123,7 @@ function LegacyLearn() {
     <p className="product-muted">兴趣年龄：{ages[Number(prefs.age.slice(1))] ?? '尚未选择'} · <Link to="/starting-point">调整起点</Link>。切换浏览范围不会修改起点。</p>
     {!isMarket && <p className="notice">这些是3–6岁内部候选，尚未标定多维难度，暂不按等级自动过滤或升级。其他年龄可浏览样例，尚无对应题材课程。</p>}
     {!isMarket && <div className="card formal-entry"><h2>首期正式课程</h2><p>30个主题场景，按家庭、日常生活和幼儿园分组。</p><Link className="button-link primary" to="/courses">浏览课程与图片</Link></div>}
-    <form role="search" className="course-search" key={search} onSubmit={event => { event.preventDefault(); setFilter('q', String(new FormData(event.currentTarget).get('q') ?? '').trim()); }}><label htmlFor="legacy-course-query">找内容</label><div className="course-search-field"><input id="legacy-course-query" name="q" type="search" defaultValue={search} placeholder="按标题查找"/><button type="submit">搜索</button></div></form>
+    <form role="search" className="course-search" key={search} onSubmit={event => { event.preventDefault(); setFilter('q', String(new FormData(event.currentTarget).get('q') ?? '').trim()); }}><div className="course-search-field"><input aria-label="搜索课程" name="q" type="search" defaultValue={search} placeholder="按标题查找"/><button type="submit">搜索</button></div></form>
     {list.length ? <div className="product-grid">{list.map(a => <Card key={a.id} activity={a}/>)}</div> : activities.length ? <p role="status">当前范围没有匹配内容，请更换路径或清空搜索。</p> : <EmptyContent/>}
   </Page>;
 }
@@ -133,15 +181,29 @@ function Settings() {
   return <Page title="设置"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><section className="ux-panel ux-form"><h2>学习播放</h2><label><input type="checkbox" checked={p.auto} onChange={e => store.preferences({ auto: e.target.checked })}/>进入带着做、点读、跟读时自动播放一次</label><p>带着做、点读和自己读手动翻页，前两种方式翻页后自动播放；跟读会自动接续，点击“暂停”可暂停，点“继续”接续。</p><label>跟读停顿<select value={p.echoPause} onChange={e => store.preferences({ echoPause: e.target.value as typeof p.echoPause })}><option value="short">短</option><option value="standard">标准</option><option value="long">长</option></select></label><p>跟读不使用麦克风，不录音、不评分。</p></section><section className="ux-panel ux-form"><h2>每日记录</h2><label><input type="checkbox" checked={p.daily} onChange={e => store.preferences({ daily: e.target.checked })}/>展示晚间记录入口</label><label>设备当地展示时间<input type="time" value={p.recordTime} onChange={e => store.preferences({ recordTime: e.target.value })}/></label><p>默认20:00。只有真实有效观察任务才提供表现记录，点读/跟读不生成待评分任务。不会发送系统通知。</p></section><QuickLink to="/settings/data" title="查看本机数据说明" description="了解这些设置保存在何处"/></Page>;
 }
 function History() {
-  const d = useProductStore(s => s.data), [date, setDate] = useState(() => localDate());
-  const list = d.experiences.filter(e => !date || e.localDate === date);
-  return <Page title="学习回顾"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><p>这里记录体验事实，不表示已经掌握。</p><div className="ux-panel ux-history-filters"><div className="row" aria-label="回顾范围"><button aria-pressed={date===localDate()} onClick={() => setDate(localDate())}>今天</button><button aria-pressed={!date} onClick={() => setDate('')}>全部日期</button></div><label>查看某天<input type="date" value={date} onChange={e => setDate(e.target.value)}/></label></div>
-    {list.map(e => <article key={e.id} className="card"><h2>{findActivity(e.group[e.unit] ?? '')?.title ?? '旧版本内容'}</h2><p>{e.localDate} · {modeNames[e.mode]} · {e.endedAt ? e.reason === 'group_done' ? '本组播放结束' : '已结束体验' : '可继续'}</p><p className="product-muted">第{e.frame + 1}张 · {e.timezone}。没有据此生成能力成绩。</p>{!e.endedAt && e.version === contentVersion && <Link to={`/learn/play/${e.group[0]}?mode=${e.mode}&resume=${e.id}`}>继续上次</Link>}</article>)}
-    {!list.length && <p>还没有这个范围的体验记录。</p>}<h2>家长表现记录</h2><p>候选练习尚未接入正式观察合同，不提供独立／帮助后／暂未打分入口。</p>{Legacy && <Link to="/records">查看旧版本的活动与观察记录</Link>}<p><Link to="/me">返回我的</Link></p>
+  const location=useLocation();
+  const d=useProductStore(s=>s.data), [range,setRange]=useState<'recent'|'today'|'date'>('recent'),[date,setDate]=useState('');
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{const update=()=>{setNow(Date.now());useProductStore.getState().pruneHistory();};update();const timer=window.setInterval(update,60000);document.addEventListener('visibilitychange',update);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',update);};},[]);
+  const kid=useVerifiedKidResume(d.learningHistory.find(e=>e.kid&&!e.done&&inHistoryWindow(e.at,now)));
+  const formal=useVerifiedFormalResume(d.learningHistory.find(e=>e.formal&&!e.done&&inHistoryWindow(e.at,now)));
+  const rows=[
+    ...recentExperiences(d.experiences,now).map(e=>({id:e.id,title:findActivity(e.group[e.unit]??'')?.title??'旧版本内容',at:experienceTime(e)!,kind:modeNames[e.mode],detail:'第 '+(e.frame+1)+' 张',status:e.endedAt?(e.reason==='group_done'?'已完成':'已结束'):(resumableExperience(e,now)?'可继续':'当前不可继续'),link:resumableExperience(e,now)?resumeExperienceUrl(e):undefined})),
+    ...d.learningHistory.filter(e=>inHistoryWindow(e.at,now)).map(e=>({id:e.id, title:e.title, at:e.at,kind:e.kind,detail:e.detail,status:e.done?'已完成':kid?.id===e.id||formal?.id===e.id?'可继续':'有学习记录',link:formal?.id===e.id?formalResumeUrl(formal,'history'):undefined})),
+  ].sort((a,b)=>b.at-a.at);
+  const groups=new Map<string,typeof rows>();
+  for(const entry of rows){const day=localDate(entry.at);if(range==='today'&&day!==localDate(now)||range==='date'&&day!==date)continue;const entries=groups.get(day)??[];entries.push(entry);groups.set(day,entries);}
+  return <Page title="学习回顾"><Link className="ux-page-back" to="/me">‹ 返回我的</Link><p>这里记录体验事实，不表示已经掌握。</p>
+    <section className="ux-panel ux-v34-history" aria-labelledby="learning-history-title"><h2 id="learning-history-title">学习历史</h2><p>这台设备仅保留最近 30 天。</p>
+      <div className="row" aria-label="学习历史范围"><button type="button" aria-pressed={range==='recent'} onClick={()=>{setRange('recent');setDate('');}}>最近 30 天</button><button type="button" aria-pressed={range==='today'} onClick={()=>{setRange('today');setDate('');}}>今天</button></div>
+      <label>查看某天 <input type="date" min={localDate(now-historyWindow+1)} max={localDate(now)} value={date} onChange={e=>{setDate(e.target.value);setRange(e.target.value?'date':'recent');}}/></label>
+      {!groups.size && <p role="status">{range==='today'?'今天还没有学习记录。':'这个范围内还没有学习记录。'}</p>}
+      {[...groups].map(([day,items])=><section key={day} className="ux-v34-history-day"><h3><time dateTime={day}>{day}</time></h3>{items.map(e=><article className="ux-v34-history-row" key={e.id}><div><strong>{e.title}</strong><small>{e.kind} · {e.detail}</small><small>{e.status}</small></div>{e.link?<Link className="button-link" to={e.link} state={{returnTo:'/history/calendar'}}>继续</Link>:kid?.id===e.id?<Link className="button-link" to="/kids" state={{kidOrigin:location,historyId:kid.id}}>继续</Link>:null}</article>)}</section>)}
+    </section><h2>家长表现记录</h2><p>候选练习尚未接入正式观察合同，不提供独立／帮助后／暂未打分入口。</p>{Legacy && <Link to="/records">查看旧版本的活动与观察记录</Link>}<p><Link to="/me">返回我的</Link></p>
   </Page>;
 }
 function DataPage() { return <Page title="本机数据"><p>偏好、周目标和体验位置保存在这台设备。清除网站或应用数据可能丢失。</p><Link to="/me">返回我的</Link></Page>; }
-function Help() { return <Page title="家长帮助"><h2>如何开始</h2><p>首页可直接浏览免费场景，也可以调整起点。学习页展开大场景后进入小场景。带着做由家长引导；点读由孩子点击；跟读自动接续；自己读只在点击句子时发声。切换方式从首张开始，底部导航始终可用。</p><h2>没有声音怎么办</h2><p>检查设备音量并点喇叭重试。产品统一使用这台设备当前选定的本机英语声线；设备没有可用声线时会明确提示。听一听会按故事内容放慢语速并调整停顿和轻微语调。</p><h2>免费与付费交付</h2><p>{import.meta.env.MODE==='release-prep' ? (import.meta.env.VITE_GITHUB_RELEASE === '1' ? '本版内置30个免费场景，无需设备许可。后续开放的新增课程通过加密包和本机许可交付。' : '本地测试版保留原30免费场景。新增课程通过独立小级密文包与本机设备许可导入，授权后并入场景目录；请使用我的→课程资源与设备申请。') : CourseAccess ? '本版为独立加密验证版。请在我的→课程授权导出设备请求，由管理员核验权益后签发许可，再导入并下载课程。每个家长账号最多3个设备身份；已激活设备的课程无使用到期日。' : '本版没有付费解锁、兑换码或付费课程导入。付费资源独立交付；免费市场版不接受付费许可。'}</p><h2>家长说明</h2><p>支持方式只是文字建议，不需要选择才能开始。设备当地20:00可选记录，只针对真实可观察活动，不把点读或跟读当作能力成绩。</p><p><Link to="/me">返回我的</Link></p></Page>; }
+function Help() { return <Page title="家长帮助"><h2>如何开始</h2><p>首页可直接浏览免费场景，也可以调整起点。学习页展开大场景后进入小场景。普通详情支持家长带读。儿童模式从首页或学习进入，可多选场景，再用跟读或点读。跟读不录音、不评分。</p><h2>没有声音怎么办</h2><p>检查设备音量并点喇叭重试。产品统一使用这台设备当前选定的本机英语声线；设备没有可用声线时会明确提示。听一听会按故事内容放慢语速并调整停顿和轻微语调。</p><h2>免费与付费交付</h2><p>{import.meta.env.MODE==='release-prep' ? (import.meta.env.VITE_GITHUB_RELEASE === '1' ? '本版内置30个免费场景，无需设备许可。后续开放的新增课程通过加密包和本机许可交付。' : '本地测试版保留原30免费场景。新增课程通过独立小级密文包与本机设备许可导入，授权后并入场景目录；请使用我的→课程资源与设备申请。') : CourseAccess ? '本版为独立加密验证版。请在我的→课程授权导出设备请求，由管理员核验权益后签发许可，再导入并下载课程。每个家长账号最多3个设备身份；已激活设备的课程无使用到期日。' : '本版没有付费解锁、兑换码或付费课程导入。付费资源独立交付；免费市场版不接受付费许可。'}</p><h2>家长说明</h2><p>支持方式只是文字建议，不需要选择才能开始。设备当地20:00可选记录，只针对真实可观察活动，不把点读或跟读当作能力成绩。</p><p><Link to="/me">返回我的</Link></p></Page>; }
 function About() { const [version,setVersion]=useState<string>(); useEffect(()=>{let active=true;if(Capacitor.isNativePlatform())void NativeApp.getInfo().then(info=>{if(active)setVersion(`${info.version}（${info.build}）`);}).catch(()=>{});return()=>{active=false;};},[]); if (import.meta.env.MODE === 'release-prep') return <Page title="关于与版本"><p>{version ? 'AI LifeSay ' + version : Capacitor.isNativePlatform() ? 'AI LifeSay · 读取应用版本' : import.meta.env.VITE_FORMAL_TRUST_PREVIEW === '1' ? 'AI LifeSay 0.95 · 正式身份联测' : import.meta.env.VITE_GITHUB_RELEASE === '1' ? 'AI LifeSay · 网页预览' : import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL ? 'AI LifeSay ' + import.meta.env.VITE_ACCEPTANCE_VERSION_LABEL + ' · 本地签发联测' : import.meta.env.VITE_LOCAL_REVIEW === '1031' ? 'AI LifeSay 1.2.1105-update-v3（1109）· 11.05内容基线更新测试版' : 'AI LifeSay 1.0.0'}</p><p>运营：AI白泽 · 客服：aibaize@yeah.net</p><p>免费内容：原有 C01、C02、C03 共30个场景，无需密钥。{import.meta.env.VITE_GITHUB_RELEASE !== '1' && '当前为本地准备版本，公开发行签审尚未完成。'}</p><p>首期面向3–6岁；0–22岁是衔接规划。学习资料默认保存在本机，清除应用数据可能丢失。系统和设备组件的行为需要在目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; return <Page title="关于与版本"><p>产品代码 PD-1.0 · 内容版本{contentVersion}</p><p>{isMarket ? '免费体验构建：C01、C02无需密钥；当前为本地预览，公开发行签审仍待完成。' : '内部候选构建：教学、语言、视觉、音频及家庭验证分别待完成。'}</p><p>首期3–6岁；0–22岁是衔接规划，并非已经拥有全龄课程。学习资料默认本机，跟读不采集声音，不接广告、支付或第三方营销SDK。</p><p>离线网页资源是否保留取决于部署环境；当前浏览器版本不承诺锁屏连续播放或永久缓存。完整离线包和客户端能力需要目标设备验证。</p><p><Link to="/me">返回我的</Link></p></Page>; }
 function Missing() { return <Page title="这份内容暂不可用"><p>可能是旧链接或内容版本变化。</p><Link to="/learn">返回学习</Link></Page>; }
 function Compatibility() {
@@ -152,7 +214,11 @@ const scrollPositions = new Map<string, number>();
 function Shell() {
   const location = useLocation(), ready = useProductStore(s => s.ready), error = useProductStore(s => s.error), blocked = useProductStore(s => s.blocked);
   const path = location.pathname, action = useNavigationType(), navigate = useNavigate();
-  const browse = ['/today','/learn','/listen','/me','/courses'].includes(path);
+  const kids = path === '/kids';
+  const incomingOrigin = (location.state as {kidOrigin?: typeof location} | null)?.kidOrigin;
+  const kidOrigin = kids && incomingOrigin && ['/today','/learn','/history/calendar'].includes(incomingOrigin.pathname) ? incomingOrigin : undefined;
+  const leaveKids = () => kidOrigin ? navigate(-1) : navigate('/today',{replace:true});
+  const browse = ['/today','/learn','/listen','/me','/courses','/learn/offscreen','/listen/offscreen'].includes(path);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = NativeApp.addListener('backButton', ({ canGoBack }) => {
@@ -178,10 +244,11 @@ function Shell() {
     document.addEventListener('focusout', fit);
     return () => { viewport?.removeEventListener('resize', fit); document.removeEventListener('focusin', fit); document.removeEventListener('focusout', fit); };
   }, []);
-  const activeTab = path === '/today' || path === '/' || (path.startsWith('/courses/') && new URLSearchParams(location.search).get('origin') === 'home') ? 'home' : path.startsWith('/play/') || path.startsWith('/licensed/') || /^\/(learn|courses|stories|scenes|activity|themes)/.test(path) ? 'learn' : path.startsWith('/listen') ? 'listen' : 'me';
+  const activeTab = kids ? kidOrigin?.pathname === '/learn' ? 'learn' : kidOrigin?.pathname === '/history/calendar' ? 'me' : 'home' : path === '/today' || path === '/' || ((path.startsWith('/courses/') || path.startsWith('/learn/offscreen')) && new URLSearchParams(location.search).get('origin') === 'home') ? 'home' : path.startsWith('/play/') || path.startsWith('/licensed/') || /^\/(learn|courses|stories|scenes|activity|themes)/.test(path) ? 'learn' : path.startsWith('/listen') ? 'listen' : 'me';
   useEffect(() => {
     const save = () => { if (browse) scrollPositions.set(path, window.scrollY); };
-    const restore = browse && (action === 'POP' || scrollPositions.has(path)) ? scrollPositions.get(path) ?? 0 : 0;
+    const openHomeTab = path==='/today' && action==='PUSH' && (location.state as {showHomeTop?:boolean}|null)?.showHomeTop;
+    const restore = !openHomeTab && browse && (action === 'POP' || scrollPositions.has(path)) ? scrollPositions.get(path) ?? 0 : 0;
     window.scrollTo(0, restore);
     const frame = requestAnimationFrame(() => { if (restore) window.scrollTo(0, restore); document.querySelector<HTMLElement>('main h1')?.focus({preventScroll:true}); });
     window.addEventListener('scroll', save, {passive:true});
@@ -190,7 +257,7 @@ function Shell() {
   if (!ready) return <main><p>读取本机资料…</p></main>;
   return <><main className="product-main">
     {error && !blocked && <div role="alert" className="product-error"><p>{error}</p></div>}
-    {blocked ? <section className="ux-panel ux-recovery" aria-labelledby="recovery-title"><h1 tabIndex={-1} id="recovery-title">本机资料暂不可读</h1><p role="alert"><strong>已暂停写入。</strong> {error || '请先保留原始备份。'}</p><p>不要先清除本机资料。重新读取不会重建设备身份。</p><div className="row"><button className="primary" onClick={() => useProductStore.getState().exportData()}>导出原始备份</button><button onClick={() => useProductStore.getState().load()}>重新读取</button></div><details><summary>查看帮助</summary><p>保留导出的原始备份，再联系支持核查。不要把包含个人资料的原始文件发到公开聊天。</p></details></section> : <Routes>
+    {blocked ? <section className="ux-panel ux-recovery" aria-labelledby="recovery-title"><h1 tabIndex={-1} id="recovery-title">本机资料暂不可读</h1><p role="alert"><strong>已暂停写入。</strong> {error || '请先保留原始备份。'}</p><p>不要先清除本机资料。重新读取不会重建设备身份。</p><div className="row"><button className="primary" onClick={() => useProductStore.getState().exportData()}>导出原始备份</button><button onClick={() => useProductStore.getState().load()}>重新读取</button></div><details><summary>查看帮助</summary><p>保留导出的原始备份，再联系支持核查。不要把包含个人资料的原始文件发到公开聊天。</p></details></section> : <><div hidden={kids} className="product-route-content"><Routes location={kidOrigin ?? location}>
       <Route path="/" element={<Navigate to="/today" replace/>}/><Route path="/boot" element={<Navigate to="/today" replace/>}/><Route path="/welcome" element={<Navigate to="/today" replace/>}/>
       <Route path="/play/:playId" element={<Suspense fallback={<p>读取玩法…</p>}><Playway/></Suspense>}/><Route path="/today" element={<Home/>}/><Route path="/learn" element={<Learn/>}/><Route path="/explore" element={<Navigate to="/learn" replace/>}/>
       {FormalCourseList && <Route path="/courses" element={<Suspense fallback={<p>读取首期课程…</p>}><FormalCourseList/></Suspense>}/>}
@@ -201,13 +268,16 @@ function Shell() {
       <Route path="/settings/data" element={<DataPage/>}/><Route path="/settings/help" element={<Help/>}/><Route path="/about" element={<About/>}/><Route path="/history/calendar" element={<History/>}/><Route path="/daily-records" element={<Compatibility/>}/>
       <Route path="/resources" element={<Page title="本版本不提供课程导入"><p>付费课程独立交付，不在免费App内兑换或导入。</p><Link to="/learn">返回学习</Link></Page>}/>
       <Route path="/listen" element={Listening ? <Suspense fallback={<p>读取聆听内容…</p>}><Listening/></Suspense> : <Page title="听一听"><p>当前发行包没有可用的音频列表。</p><Link to="/learn">选择内容</Link></Page>}/>
+      <Route path="/learn/offscreen" element={<Suspense fallback={<p role="status">读取活动卡…</p>}><OffscreenFamily/></Suspense>}/>
+      <Route path="/learn/offscreen/:activityId" element={<Suspense fallback={<p role="status">读取活动卡…</p>}><OffscreenFamily/></Suspense>}/>
+      <Route path="/listen/offscreen" element={<ListenOffscreenRedirect/>}/>
       <Route path="/listen/schedules" element={<Suspense fallback={<p>读取定时熏听…</p>}><ListeningSchedules/></Suspense>}/>
       <Route path="*" element={<Compatibility/>}/>
-    </Routes>}
-    </main><nav className="product-nav" aria-label="主导航">{[{ id: 'home', to: '/today', label: '首页' }, { id: 'learn', to: '/learn', label: '学习' }, { id: 'listen', to: '/listen', label: '听一听' }, { id: 'me', to: '/me', label: '我的' }].map(tab => <Link key={tab.id} to={tab.to} className={activeTab === tab.id ? 'active' : ''} aria-current={activeTab === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav></>;
+    </Routes></div>{kids && <Suspense fallback={<p role="status">正在打开儿童模式…</p>}><KidsReading leave={leaveKids} goTab={target=>navigate(target,{replace:true})} historyId={(location.state as {historyId?:string}|null)?.historyId}/></Suspense>}</>}
+    </main><nav className="product-nav" aria-label="主导航">{[{ id: 'home', to: '/today', label: '首页' }, { id: 'learn', to: '/learn', label: '学习' }, { id: 'listen', to: '/listen', label: '听一听' }, { id: 'me', to: '/me', label: '我的' }].map(tab => <Link key={tab.id} to={tab.to} state={tab.id==='home'?{showHomeTop:true}:undefined} onClick={event=>{if(!kids)return;event.preventDefault();if(activeTab!==tab.id)window.dispatchEvent(new CustomEvent("lifesay-kids-tab",{detail:tab.to,cancelable:true}));}} className={activeTab === tab.id ? 'active' : ''} aria-current={activeTab === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav></>;
 }
 export default function ProductApp() {
-  useEffect(() => { useProductStore.getState().load(); const sync = (e: StorageEvent) => { if (e.key === 'aienglish-product-v1') useProductStore.getState().load(); }; window.addEventListener('storage', sync); return () => window.removeEventListener('storage', sync); }, []);
+  useEffect(() => { useProductStore.getState().load(); const prune=()=>{if(!document.hidden)useProductStore.getState().pruneHistory();}; document.addEventListener('visibilitychange',prune); const timer=window.setInterval(prune,60000); const sync = (e: StorageEvent) => { if (e.key === 'aienglish-product-v1') useProductStore.getState().load(); }; window.addEventListener('storage', sync); return () => {window.removeEventListener('storage',sync);document.removeEventListener('visibilitychange',prune);window.clearInterval(timer);}; }, []);
   return <ErrorBoundary><HashRouter><Shell/></HashRouter></ErrorBoundary>;
 }
 

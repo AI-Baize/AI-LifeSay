@@ -1,0 +1,31 @@
+
+.offscreen-family { max-width: 64rem; margin: 0 auto; }
+.offscreen-header { margin-block: .55rem .8rem; }
+.offscreen-header h1 { margin-block: .2rem; }
+.offscreen-group { margin-block: 1rem; }
+.offscreen-group .ux-panel { margin-block: .6rem; }
+.offscreen-tabs,.offscreen-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .6rem; }
+.offscreen-tabs button { min-height: 48px; }
+.offscreen-tabs button[aria-pressed=true] { color: #fff; background: var(--product-brand-dark); }
+.offscreen-row h2,.offscreen-row h3 { margin: 0; }
+.offscreen-badge { color: var(--product-brand-dark); background: var(--product-surface,#f7eee7); border: 1px solid var(--product-border); border-radius: 999px; font-size: .88rem; padding: .15rem .5rem; }
+.offscreen-play-once { margin-block: .45rem; margin-inline-end: .5rem; min-height: 48px; }
+.offscreen-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .65rem; }
+.offscreen-fields dt { font-weight: 700; }
+.offscreen-fields dd { margin: 0; }
+.offscreen-lines { padding-inline-start: 1.15rem; }
+.offscreen-lines li span { display: block; }
+.offscreen-lines li { margin-block: .4rem; }
+.offscreen-lines li span + span { color: var(--product-muted); }
+.offscreen-word { margin-top: .6rem; border-top: 1px solid var(--product-border); }
+.offscreen-word-image { width: 100%; height: auto; max-width: 10rem; aspect-ratio: 4 / 3; object-fit: contain; }
+.offscreen-card { min-width: 0; }
+.offscreen-card .offscreen-word-image { align-self: center; }
+.offscreen-entry { margin-block: .65rem; }
+.offscreen-entry .ux-entry { width: 100%; }
+.offscreen-status:empty { display: none; }
+@media print {
+  .offscreen-family .offscreen-play-once,.product-nav { display:none; }
+  .offscreen-lesson { break-inside:avoid; }
+}
+

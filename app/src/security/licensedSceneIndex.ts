@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { listFormalLevels, openFormalCatalog, openFormalRuntime, openFormalScene } from './formalLevelImport';
 import legacy from './legacySceneCatalog.json';
 import { validateRuntimeScenes, type RuntimeFrame, type RuntimeScene } from './formalRuntimeSchema';
+import { listeningMainline } from './listeningMainline';
 import type { CourseIndex, FormalScene, EventFrame, ListeningProgram } from '../product/formalCourseData';
 
 const mediaReference = (packageId: string, path: string) => `__licensed/${encodeURIComponent(packageId)}/${path}`;
@@ -25,22 +26,13 @@ function sceneContent(packageId: string, sceneId: string, pages: RuntimeFrame[],
 export async function loadSegmentedListening(scene: FormalScene): Promise<ListeningProgram['lines']> {
  if (!scene.segmented) throw Error('没有找到分场景课程');
  const opened = await openFormalScene(scene.segmented.packageId, scene.scene_id);
- const indexes = scene.segmented.profile === 'lifesay-runtime-v3' ? listeningMainline(opened.frames) : opened.frames.map((_, position) => position);
+ // These two signed kindergarten scenes have a complete, recording-only
+ // first path. Keep the existing boundaries for other interactive lessons.
+ const hasPassiveDefault = scene.category === 'T07' && (scene.scene_id === 'D13' || scene.scene_id === 'D21');
+ const indexes = scene.segmented.profile === 'lifesay-runtime-v3' ? listeningMainline(opened.frames, hasPassiveDefault) : opened.frames.map((_, position) => position);
  if(opened.specialty||opened.choice_practice)return [];
  return sceneContent(scene.segmented.packageId, scene.scene_id, opened.frames, indexes).lines
-  .map(line => ({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset}));
-}
-
-export function listeningMainline(frames: RuntimeFrame[]) {
- const seen = new Set<number>();
- let position: number | null = 0;
- while (position !== null && !seen.has(position)) {
-  const frame: RuntimeFrame | undefined = frames[position];
-  if (!frame || frame.parent_select || frame.hold_after_audio_ms) break;
-  seen.add(position);
-  position = frame.choices ? null : frame.next ?? null;
- }
- return [...seen];
+  .map(line => ({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset,...(line.text_zh ? {translation:line.text_zh} : {})}));
 }
 
 export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: string): Promise<CourseIndex> {
@@ -57,11 +49,13 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
   groups[scene.category] = categoryTitle;
   scenes.push(scene);
   frames.push(...pages);
-  if (!isSpecialtyProgram(scene.licensed_level_id) && scene.scene_id !== 'D14') programs.push({id:`${scene.scene_id}-immersion`,scene_id:scene.scene_id,kind:'immersion',title:scene.title,audio_mode:'recorded_dialogue',source:'authorized_runtime_mainline',lines:scene.segmented ? [] : scene.dialogue_lines.map(line=>({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset}))});
+  if (!isSpecialtyProgram(scene.licensed_level_id) && scene.scene_id !== 'D14') programs.push({id:`${scene.scene_id}-immersion`,scene_id:scene.scene_id,kind:'immersion',title:scene.title,audio_mode:'recorded_dialogue',source:'authorized_runtime_mainline',lines:scene.segmented ? [] : scene.dialogue_lines.map(line=>({id:line.line_id,text:line.text_en,audio_asset:line.audio_asset,...(line.text_zh ? {translation:line.text_zh} : {})}))});
  };
  // A supplement can add scenes to a level without replacing its previously
  // licensed scenes. The newest authorized definition still wins per scene ID.
  for (const row of rows) {
+  // The separate text-first format cannot become a classic scene.
+  if(row.profile==='lifesay-runtime-controlled-reader-v1') continue;
   try {
    if (row.profile === 'lifesay-runtime-v2' || row.profile === 'lifesay-runtime-v3') {
     for (const entry of await openFormalCatalog(row.id)) {
@@ -95,3 +89,4 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
  }
  return {...base,groups,scenes,event_frames:frames,word_cards:wordCards,listening_programs:programs,unavailableLicensedScenes,unavailableLicensedLevels};
 }
+

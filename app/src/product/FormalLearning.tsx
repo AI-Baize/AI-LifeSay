@@ -1,5 +1,9 @@
-import {defaultSceneRoute} from './sceneRoute';
+import {orderDailyFlow} from './courseOrder';
+export {orderDailyFlow} from './courseOrder';
+import {formalOffset,sceneFrames,sceneVersion} from './formalResume';
+import {inHistoryWindow,type FormalPosition} from './learningHistory';
 import {SpecialtyReader} from './SpecialtyReader';
+import {SpecialtyCardMeta} from './SpecialtyCardMeta';
 import {SceneWordCards} from './SceneWordCards';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -11,7 +15,9 @@ import { cancelSpeech } from '../services/tts';
 import { CoursePlayback } from '../services/coursePlayback';
 import { useProductStore } from './store';
 import { StartingPointControl } from './HomePreferences';
-import { useCourseIndex, courseAssetBase as assetBase, formalPackageBase as packageBase, type FormalLine, type WordCard } from './formalCourseData';
+import { CourseSearch } from './CourseSearch';
+import { useLearningRecord } from './useLearningRecord';
+import { useCourseIndex, courseAssetBase as assetBase, formalPackageBase as packageBase, type FormalLine, type FormalScene, type WordCard } from './formalCourseData';
 import { CourseImage } from '../security/CourseImage';
 import { courseResourceUrl, encryptedCourses, releaseCourseUrl } from '../security/courseVault';
 import './formal-learning.css';
@@ -22,13 +28,6 @@ export function autoAdvanceDelay(wordCount: number) {
 }
 
 const initialGroups = ['C01', 'C02', 'C03'];
-// Only order the known daily-flow scenes; leave unknown entries in their original slots.
-const kindergartenOrder = ['D13', 'D14', 'X25-01', 'X25-03', 'D20', 'D21', 'X25-02'];
-export function orderDailyFlow<T extends { scene_id: string }>(scenes: T[]): T[] {
-  const known = scenes.filter(scene => kindergartenOrder.includes(scene.scene_id)).sort((a, b) => kindergartenOrder.indexOf(a.scene_id) - kindergartenOrder.indexOf(b.scene_id));
-  let next = 0;
-  return scenes.map(scene => kindergartenOrder.includes(scene.scene_id) ? known[next++]! : scene);
-}
 type CourseReturn = { pathname: string; search: string; sceneId: string; group: string };
 type DirectoryAnchor = CourseReturn & { historyKey: string; top: number; scrollY: number; groups: string[]; previewAge: boolean };
 const directoryAnchors = new Map<string, DirectoryAnchor>();
@@ -48,6 +47,8 @@ const modes = [
   { id: 'child', label: '点读' },
   { id: 'read', label: '自己读' }
 ] as const;
+
+export const courseType = (scene: FormalScene) => scene.licensed_level_id === 'SP.DECODING' ? 'phonics' : scene.category === 'SP' || scene.specialty ? 'reading' : 'listening';
 
 export function FormalCourseListPage({ embedded = false, title = '学习',showSearch=true }: { embedded?: boolean; title?: string;showSearch?:boolean }) {
   const { index, error,catalogNotice } = useCourseIndex();
@@ -99,8 +100,11 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
   const interests=useProductStore(state=>state.data.prefs.interests??noInterests);
   const [previewAge, setPreviewAge] = useState(() => returnPoint?.previewAge ?? false);
   const search = (query.get('q') ?? '').trim().toLocaleLowerCase();
-  const scope = query.get('scope') === 'reading' ? 'reading' : query.get('scope') === 'listening' ? 'listening' : 'all';
-  const setFilter = (key: 'scope'|'q', value: string) => setQuery(current => {
+  const compact=embedded || pathname==='/learn';
+  const rawScope=query.get('scope');
+  const scope=rawScope==='reading'||rawScope==='phonics'||rawScope==='listening' ? rawScope : rawScope==='all'||!compact ? 'all' : 'preview';
+  const homeAll=query.get('allScenes')==='1';
+  const setFilter = (key: 'scope'|'q'|'allScenes', value: string) => setQuery(current => {
     const next = new URLSearchParams(current);
     if (value) next.set(key,value); else next.delete(key);
     return next;
@@ -109,33 +113,39 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
   if (!index) return <section><h1>首期课程</h1><p>正在读取课程包…</p></section>;
   if (!index.runtime_gate.runtime_enabled) return <section><h1>首期课程</h1><p>课程暂未开放。</p><Link to="/learn">返回学习</Link></section>;
   const groupOrder=[...initialGroups,...Object.keys(index.groups).filter(x=>!initialGroups.includes(x)).sort()];
-  if (embedded && !['A02', 'A03'].includes(age) && !previewAge) return <section className="formal-age-empty"><div className="course-search-heading"><span>找内容</span><StartingPointControl/></div><p>当前兴趣年龄暂无对应场景。现有首期内容面向3–6岁，家长可以主动查看。</p><button onClick={() => setPreviewAge(true)}>查看3–6岁首期内容</button></section>;
+  if (embedded && !['A02', 'A03'].includes(age) && !previewAge) return <section className="formal-age-empty"><div className="course-search-heading"><h2>快捷学习</h2><StartingPointControl/></div><HomeShortcuts/><p>当前兴趣年龄暂无对应场景。现有首期内容面向3–6岁，家长可以主动查看。</p><button onClick={() => setPreviewAge(true)}>查看3–6岁首期内容</button></section>;
   const ageScenes = index.scenes.filter(scene => !embedded || previewAge || !scene.age_interest?.length || scene.age_interest.includes(age));
-  const eligibleGroups = groupOrder.filter(group => (group==='SP'||!interests.length||interests.includes(group))
-    && (scope==='all'||(scope==='reading' ? group==='SP' : group!=='SP')));
-  const matches = ageScenes.filter(scene => eligibleGroups.includes(scene.category) && (!search || [
+  const eligibleGroups = groupOrder.filter(group => search || scope==='all' || homeAll || group==='SP'||!interests.length||interests.includes(group));
+  const matches = ageScenes.filter(scene => eligibleGroups.includes(scene.category) &&
+    (scope==='preview' ? (!embedded || search ? true : courseType(scene)==='listening') : scope==='all' || courseType(scene)===scope) && (!search || [
     scene.title, scene.scene_id, scene.licensed_level_id ?? '', index.groups[scene.category] ?? '',
     ...(scene.segmented?.search ?? scene.dialogue_lines.flatMap(line => [line.text_en, line.text_zh ?? ''])),
     ...(directoryAssets.words.get(scene.scene_id) ?? []),
   ].some(value => value.toLocaleLowerCase().includes(search))));
+  const nonempty=eligibleGroups.filter(group=>matches.some(scene=>scene.category===group));
+  const defaultGroups=compact && !search && scope==='preview' && !homeAll;
+  const shownGroups=defaultGroups ? nonempty.filter(group=>group!=='SP').slice(0,2) : nonempty;
   const sceneQuery = new URLSearchParams();
   if (embedded) sceneQuery.set('origin', 'home');
   else if (pathname === '/learn') sceneQuery.set('origin', 'learn');
   const mode = query.get('mode');
   if (!embedded && mode) sceneQuery.set('mode', mode);
   const sceneSuffix = sceneQuery.size ? `?${sceneQuery}` : '';
-  return <section ref={directory} className="formal-courses ux-learning-directory ux-directory-covers" id={showSearch ? undefined : "learn-scenes"}>
+  return <section ref={directory} className="formal-courses ux-learning-directory ux-directory-covers" id={pathname === "/learn" && !showSearch ? "learn-scenes" : undefined}>
     {!embedded && (showSearch ? <h1 tabIndex={-1}>{title}</h1> : <h2 tabIndex={-1}>{title}</h2>)}
     {catalogNotice&&<p role="status">{catalogNotice}</p>}
     {interests.length>0&&!ageScenes.some(s=>interests.includes(s.category))&&<p role="status">当前兴趣主题暂无可用场景，可调整起点选择其他主题。</p>}
-    {showSearch&&<form className="course-search" role="search" key={query.get('q') ?? ''} onSubmit={event => { event.preventDefault(); const value = String(new FormData(event.currentTarget).get('q') ?? '').trim(); setQuery(current => { const next = new URLSearchParams(current); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true }); }}>
-      <div className="course-search-heading"><label htmlFor="course-query">找内容</label>{embedded && <StartingPointControl/>}</div><div className="course-search-field"><input id="course-query" name="q" type="search" defaultValue={query.get('q') ?? ''} placeholder="输入标题、场景或英文词语"/><button type="submit">搜索</button></div>
-    </form>}
-    <div className="ux-learning-scopes" role="group" aria-label="课程内容类型">
-      {([['all','全部'],['listening','生活听说'],['reading','文字与阅读']] as const).map(([id,label]) => <button key={id} aria-pressed={scope===id} onClick={() => setFilter('scope',id==='all' ? '' : id)}>{label}</button>)}
-    </div>
+    {showSearch && <CourseSearch/>}
+    {embedded ? <><div className="ux-v34-section-heading"><h2>快捷学习</h2><StartingPointControl/></div><HomeShortcuts/>
+      <div className="ux-v34-section-heading"><h2>生活场景</h2><button type="button" aria-expanded={homeAll} onClick={()=>setFilter('allScenes',homeAll?'':'1')}>{homeAll?'收起':'全部'}</button></div></>
+      : <div className={"ux-learning-scopes"+(pathname==='/learn'?' ux-learning-scopes-single':'')} role="group" aria-label="课程内容类型">
+        <button type="button" aria-expanded={scope==='all'} onClick={()=>setFilter('scope',scope==='all'&&compact?'':'all')}>{scope==='all'&&compact?'收起':'全部'}</button>
+        {([['listening','生活听说'],['phonics','拼读'],['reading','文字与阅读']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={scope===id} onClick={()=>setFilter('scope',id)}>{label}</button>)}
+      </div>}
+    {!embedded && compact && !search && (scope==='preview'||scope==='all'||scope==='listening') && <h3>生活场景</h3>}
+    {!embedded && scope==='phonics' && <div className="ux-panel"><h2>自然拼读</h2><p>听辨起始音 → 字母和声音 → 合成与首读。</p>{matches.length ? <p>这里只显示本机当前可用的拼读课程。</p> : <><p>{search ? '没有找到符合搜索的可用拼读课程。' : '本机暂无可用的自然拼读专项。已取得专项资源包和本机许可时，可到课程资源页导入。'}</p>{!search&&<Link className="button-link" to="/settings/resources">打开课程资源</Link>}</>}</div>}
     {search && <div className="ux-learning-match" role="status"><span>符合「{query.get('q')?.trim()}」的场景：{matches.length} 个</span><button onClick={() => setFilter('q','')}>清除搜索</button></div>}
-    {eligibleGroups.map(group => {
+    {shownGroups.map(group => {
       const matchingScenes = matches.filter(scene => scene.category === group);
       const scenes = group === 'T07' ? orderDailyFlow(matchingScenes) : matchingScenes;
       if (!scenes.length) return null;
@@ -151,7 +161,7 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
             }}>
             <div className="ux-learning-art">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</div>
             <span className="formal-card-title">{scene.title}</span>
-            <span className="formal-card-meta">{scene.segmented?.frames ?? assets?.count ?? 0}张图 · {scene.segmented?.lines ?? scene.dialogue_lines.length}句</span>
+            {scene.category==='SP' || scene.specialty ? <SpecialtyCardMeta key={scene.segmented?.packageId ?? scene.scene_id} scene={scene}/> : <span className="formal-card-meta">{scene.segmented?.frames ?? assets?.count ?? 0}张图 · {scene.segmented?.lines ?? scene.dialogue_lines.length}句</span>}
           </Link>;
         })}</div>;
       {
@@ -161,61 +171,63 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
         return <details key={`${group}:${search}`} data-course-group={group} className="course-group" open={search ? true : undefined}><summary><span className="ux-directory-cover" aria-hidden="true">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</span><span className="course-group-caption"><strong>{/^[CT]\d{2}$/.test(group) && groupTitle !== group ? `${group} · ` : ''}{groupTitle}</strong><span>{scenes.length}个小场景</span><DisclosureCue/></span></summary><div className="course-group-body">{cards}<button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起小场景</button></div></details>;
       }
     })}
-    {!matches.length && <p role="status">{search ? '没有找到匹配的课程。可以清除搜索或换一个词。' : '当前筛选下暂无可用场景。'}{scope !== 'all' && <> <button onClick={() => setFilter('scope','')}>查看全部类型</button></>}</p>}
+    {!matches.length && <p role="status">{search ? '没有找到匹配的课程。可以清除搜索或换一个词。' : '当前筛选下暂无可用场景。'}{!embedded && scope !== 'all' && <> <button onClick={() => setFilter('scope','all')}>查看全部课程</button></>}</p>}
   </section>;
 }
 
+function HomeShortcuts() {
+ return <nav className="ux-v34-home-shortcuts" aria-label="快捷学习"><Link className="button-link" to="/learn?view=scenes&scope=phonics">拼读</Link><Link className="button-link" to="/learn?view=scenes&scope=reading">文字与阅读</Link></nav>;
+}
 export function FormalCourseScenePage() {
   const { sceneId = '' } = useParams();
   const [search] = useSearchParams();
-  const branch = search.get('branch');
-  const mode = search.get('mode');
-  return <SceneVisit key={sceneId} sceneId={sceneId} branch={branch} mode={mode}/>;
+  const historyId=search.get('resume');
+  const saved=useProductStore(state=>historyId?state.data.learningHistory?.find(e=>e.id===historyId):undefined);
+  const position=saved?.formal?.sceneId===sceneId&&!saved.done&&inHistoryWindow(saved.at)?saved.formal:undefined;
+  const branch = position?.slot==='scene'?position.branch:search.get('branch');
+  const mode = position?.slot==='scene'?position.mode:search.get('origin')==='play'?search.get('mode'):null;
+  return <SceneVisit key={sceneId+':'+(historyId??'')} sceneId={sceneId} branch={branch} mode={mode} position={position} historyId={historyId}/>;
 }
 
-function SceneVisit({ sceneId, branch, mode }: { sceneId: string; branch: string | null; mode: string | null }) {
+function SceneVisit({sceneId,branch,mode,position,historyId}:{sceneId:string;branch:string|null;mode:string|null;position:FormalPosition|undefined;historyId:string|null}) {
   const visitKey = `aienglish-scene-tips-v1:${sceneId}`;
   const [showTips] = useState(() => { try { return Number(localStorage.getItem(visitKey) ?? 0) < 3; } catch { return true; } });
   const recorded = useRef(false);
   const markVisited = useCallback(() => { if (recorded.current) return; recorded.current = true; try { localStorage.setItem(visitKey, String(Math.min(3, Number(localStorage.getItem(visitKey) ?? 0) + 1))); } catch { /* Keep instructions readable when storage is unavailable. */ } }, [visitKey]);
-  return <FormalCourseRuntime onVisit={markVisited} showTips={showTips} key={`${sceneId}:${branch ?? ''}:${mode ?? 'parent'}`} sceneId={sceneId} requestedBranch={branch} requestedMode={mode}/>;
+  return <FormalCourseRuntime onVisit={markVisited} showTips={showTips} key={`${sceneId}:${branch ?? ''}:${mode ?? 'parent'}`} sceneId={sceneId} requestedBranch={branch} requestedMode={mode} position={position} historyId={historyId}/>;
 }
 
-function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips, onVisit }: { sceneId: string; requestedBranch: string | null; requestedMode: string | null; showTips: boolean; onVisit: () => void }) {
-  const [params, setSearch] = useSearchParams();
+function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips, onVisit,position,historyId }: { sceneId: string; requestedBranch: string | null; requestedMode: string | null; showTips: boolean; onVisit: () => void;position:FormalPosition|undefined;historyId:string|null }) {
+  const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { index, error, catalogNotice } = useCourseIndex(sceneId);
   const prefs = useProductStore(state => state.data.prefs);
   const scene = index?.scenes.find(item => item.scene_id === sceneId);
-  const allFrames = useMemo(() => index?.event_frames.filter(frame => frame.scene_id === sceneId).sort((a, b) => a.index - b.index) ?? [], [index, sceneId]);
-  const branchIds = useMemo(() => [...new Set(allFrames.map(frame => frame.branch_id).filter(id => !['common-close', 'common-end'].includes(id)))], [allFrames]);
-  const defaultBranch = branchIds.find(id => id !== 'common') ?? branchIds[0] ?? 'common';
-  const activeBranch = branchIds.includes(requestedBranch ?? '') ? requestedBranch! : defaultBranch;
-  const graph = scene?.segmented?.profile === 'lifesay-runtime-v3';
-  const frames = useMemo(() => defaultSceneRoute(graph || branchIds.every(id => id === 'common')
-    ? allFrames
-    : allFrames.filter(frame => ['common', activeBranch, 'common-close', 'common-end'].includes(frame.branch_id)), graph),
-  [activeBranch, allFrames, branchIds, graph]);
-  const [frameIndex, setFrameIndex] = useState(0);
-  const mode = modes.some(item => item.id === requestedMode) ? requestedMode! : 'parent';
+  const graph=scene?.segmented?.profile==='lifesay-runtime-v3';
+  const {frames,active:activeBranch}=useMemo(()=>sceneFrames(index,sceneId,requestedBranch,graph),[index,sceneId,requestedBranch,graph]);
+  const resumeOffset=position&&index&&scene?formalOffset(position,index,scene,frames):-1;
+  const [pickedIndex,setFrameIndex]=useState<number|null>(null);
+  const frameIndex=pickedIndex??(position?.slot==='scene'&&resumeOffset>=0?resumeOffset:0);
+  const mode=(modes.find(item=>item.id===requestedMode)?.id??'parent');
   const [activeLine, setActiveLine] = useState('');
   const [playing, setPlaying] = useState(false);
   const [frameComplete, setFrameComplete] = useState(false);
-  const [demonstratedFrame, setDemonstratedFrame] = useState('');
   const [notice, setNotice] = useState('');
   const [player] = useState(() => new CoursePlayback());
   const [paused, setPaused] = useState(false);
-  const autoStarted = useRef(false);
+  const autoStarted = useRef(Boolean(historyId));
+  const firstInteraction=useRef(Boolean(position));
   const frame = frames[frameIndex];
   const isLastFrame = frameIndex === frames.length - 1;
   const resolveLine = useCallback((id: string) => { const line = scene?.dialogue_lines.find(item => item.line_id === id); const variant = line?.branch_variants?.find(item => item.branch_id === activeBranch); return line && variant ? { ...line, ...variant } : line; }, [activeBranch, scene]);
   const lines = useMemo(() => frame ? frame.line_ids.map(resolveLine).filter((line): line is FormalLine => Boolean(line)) : [], [frame, resolveLine]);
   useEffect(() => { if (scene && frame) onVisit(); }, [scene, frame, onVisit]);
+  // Older signed resources keep their authored reveal metadata. Display every
+  // card as soon as its authorized scene has loaded, regardless of playback.
   const wordCards = useMemo(() =>
-    index?.word_cards.filter(card => card.source_scenes.includes(sceneId) &&
-      (card.reveal !== 'parent_after_demo' || (isLastFrame && frame && demonstratedFrame === frame.event_frame_id))) ?? [],
-    [demonstratedFrame, frame, index, isLastFrame, sceneId]);
+    index?.word_cards.filter(card => card.source_scenes.includes(sceneId)) ?? [],
+    [index, sceneId]);
   const dialogueForCards = useMemo(() => scene?.dialogue_lines.flatMap(line =>
     [line.text_en, ...(line.branch_variants ?? []).map(variant => variant.text_en)]) ?? [], [scene]);
 
@@ -232,7 +244,15 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
     if (!line.after_audio_asset) return true;
     try { const effect = await courseResourceUrl(`${packageBase}${line.after_audio_asset}`); if(token!==player.token){releaseCourseUrl(effect);return false;} return await player.play(effect, token); } catch { return false; }
   }, [player]);
-  const playFrame = useCallback(async (target = frame) => {
+  const record=useLearningRecord(position&&historyId?historyId:undefined);
+  const logPosition=(n:number,done=false,keepTime=false)=>{
+   const target=frames[n];const version=scene&&index?sceneVersion(index,scene):undefined;
+   if(!scene||!target||target.parent_select)return;
+   const saved=version?{sceneId,version,slot:'scene' as const,frameId:target.event_frame_id,branch:activeBranch,mode}:undefined;
+   const wrote=record({title:scene.title,kind:'场景学习',detail:'第 '+(n+1)+' 张',done,...(saved&&!done?{formal:saved}:{})},keepTime);
+   if(wrote)firstInteraction.current=true;
+  };
+  const playFrame = useCallback(async (target = frame, onSuccess?:()=>void) => {
     if (!target || !scene || target.parent_select) return;
     stop(); const token = player.token; setNotice(''); setPlaying(true);
     for (const line of target.line_ids.map(resolveLine).filter((line): line is FormalLine => Boolean(line))) {
@@ -248,20 +268,21 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       }
     }
     if (target.hold_after_audio_ms) { setNotice('请留在本页，一起完成动作。'); if (!await player.wait(target.hold_after_audio_ms, token)) return; }
-    if (await player.wait(0, token)) { setNotice(''); setPlaying(false); setFrameComplete(true); setDemonstratedFrame(target.event_frame_id); }
+    if (await player.wait(0, token)) { setNotice(''); setPlaying(false); setFrameComplete(true); onSuccess?.(); }
   }, [frame, mode, playLine, player, prefs.echoPause, resolveLine, scene, showTips, stop]);
-  const playOne = useCallback(async (line: FormalLine) => {
-    stop(); const token = player.token; setActiveLine(line.line_id); setNotice(''); setPlaying(true);
+
+  const playOne = async (line: FormalLine) => {
+    logPosition(frameIndex);stop(); const token = player.token; setActiveLine(line.line_id); setNotice(''); setPlaying(true);
     const ok = await playLine(line, token);
     if (token !== player.token) return;
     setPlaying(false); if (!ok) setNotice('音频暂时无法播放，请检查课程下载。');
-  }, [playLine, player, stop]);
+  };
   const togglePause = () => {
     if (paused) { player.resume(); setPaused(false); if (!playing && !frameComplete && mode !== 'read') void playFrame(); }
     else { player.pause(); setPaused(true); }
   };
   const playWord = async (card: WordCard) => {
-    const text = card.word_en;
+    logPosition(frameIndex);const text = card.word_en;
     stop(); const token = player.token; setNotice(''); setActiveLine(''); setPlaying(true);
     const match = card.audio_asset;
     let ok = false;
@@ -275,24 +296,26 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   useEffect(() => {
     if (scene?.specialty || !index?.runtime_gate.runtime_enabled || frame?.parent_select || mode === 'read' || !prefs.auto || autoStarted.current || !frame || !scene) return;
     autoStarted.current = true;
-    void playFrame(frame);
+    void playFrame(frame,()=>{if(frame.line_ids.some(id=>resolveLine(id)))logPosition(frameIndex);});
   }, [frame, index, mode, playFrame, prefs.auto, scene]);
   useEffect(() => {
     if (scene?.specialty || mode !== 'echo' || !frameComplete || playing || isLastFrame) return;
     const wordCount = lines.reduce((sum, line) => sum + line.text_en.trim().split(/\s+/).length, 0);
     const delay = autoAdvanceDelay(wordCount);
     let alive = true; const token = player.token;
-    void player.wait(delay, token).then(ok => { if (ok && alive) { const nextIndex = frameIndex + 1; setFrameIndex(nextIndex); void playFrame(frames[nextIndex]); } });
+    void player.wait(delay, token).then(ok => { if (ok && alive) { const nextIndex = frameIndex + 1; setFrameIndex(nextIndex); if(firstInteraction.current)logPosition(nextIndex,false,true); void playFrame(frames[nextIndex]); } });
     return () => { alive = false; };
   }, [frameComplete, frameIndex, frames, isLastFrame, lines, mode, playFrame, player, playing, scene]);
 
   if (error) return <section><h1>课程读取失败</h1><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}<Link to="/courses">返回课程</Link></section>;
   if (!index) return <section><h1>首期课程</h1><p>正在读取课程包…</p></section>;
   if (!index.runtime_gate.runtime_enabled) return <section><h1>课程暂未开放</h1><Link to="/courses">返回课程</Link></section>;
-  if (!scene || !frame) return <section><h1>课程暂未载入</h1><p role="status">{catalogNotice || '没有找到课程。'}</p><Link to="/courses">返回课程</Link></section>;
+  if (historyId && resumeOffset<0) return <section><h1>上次的位置暂不可用</h1><p>课程或授权已变化，未替换成其他课程。</p><Link to={params.get('origin')==='history'?'/history/calendar':'/today'}>返回</Link></section>;
+  if (!scene || (!frame && !scene.specialty)) return <section><h1>课程暂未载入</h1><p role="status">{catalogNotice || '没有找到课程。'}</p><Link to="/courses">返回课程</Link></section>;
 
   const origin = params.get('origin');
-  const fallback = origin === 'home' ? '/today' : origin === 'learn' ? '/learn' : origin === 'play' && /^[a-z-]+$/.test(params.get('play') ?? '') ? `/play/${params.get('play')}` : '/courses';
+  const resumeVersion=sceneVersion(index,scene);
+  const fallback = origin === 'history' ? '/history/calendar' : origin === 'home' ? '/today' : origin === 'learn' ? '/learn' : origin === 'play' && /^[a-z-]+$/.test(params.get('play') ?? '') ? `/play/${params.get('play')}` : '/courses';
   const returnPoint = (location.state as { courseReturn?: CourseReturn & { historyKey?: string } } | null)?.courseReturn;
   const validReturn = returnPoint?.sceneId === sceneId && ['/today', '/learn', '/courses'].includes(returnPoint.pathname);
   const backTo = validReturn ? { pathname: returnPoint.pathname, search: returnPoint.search } : fallback;
@@ -300,19 +323,11 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   // A link still works for a cold/deep entry. When launched by a course card, pop the actual history entry.
   const backState = validReturn ? { courseReturn: anchor ?? returnPoint } : undefined;
   const returnToPrevious = anchor ? () => { stop(); navigate(-1); } : undefined;
-  if (scene.specialty) return <SpecialtyReader scene={scene} backTo={backTo} backState={backState} {...(returnToPrevious ? {returnToPrevious} : {})} wordCards={index.word_cards.filter(card=>card.source_scenes.includes(sceneId))}/>;
+  if (scene.specialty) return <SpecialtyReader scene={scene} backTo={backTo} backState={backState} {...(returnToPrevious ? {returnToPrevious} : {})} wordCards={wordCards} {...(resumeVersion?{resumeVersion}:{})} {...(position?.slot==='specialty'&&resumeOffset>=0&&historyId?{startPage:resumeOffset,historyId}:{})}/>;
 
-  const selectMode = (value: typeof modes[number]['id']) => {
-    if (value === mode) return;
-    stop();
-    setSearch(current => {
-      const next = new URLSearchParams(current);
-      next.set('mode', value);
-      return next;
-    }, {replace: true, state: location.state, preventScrollReset: true});
-  };
-  const backLabel = origin === 'home' ? '返回首页' : origin === 'learn' ? '返回学习' : origin === 'play' ? '返回玩法' : '返回课程';
-  const changeFrame = (value: number) => { setDemonstratedFrame(''); stop(); setNotice(''); setActiveLine(''); const next = Math.max(0, Math.min(frames.length - 1, value)); setFrameIndex(next); if (mode !== 'read' && !frames[next]?.parent_select) void playFrame(frames[next]); };
+  if (!frame) return <p role="status">没有可读的场景图片。</p>;
+  const backLabel = origin==='history' ? '返回学习回顾' : origin === 'home' ? '返回首页' : origin === 'learn' ? '返回学习' : origin === 'play' ? '返回玩法' : '返回课程';
+  const changeFrame = (value: number) => { stop(); setNotice(''); setActiveLine(''); const next = Math.max(0, Math.min(frames.length - 1, value)); setFrameIndex(next); if (next!==frameIndex)logPosition(next); if (mode !== 'read' && !frames[next]?.parent_select) void playFrame(frames[next]); };
   const canAdvance = !frame.hold_after_audio_ms || frameComplete;
   const parentText = mode === 'parent' ? '由家长引导孩子看图、听句子和回应。图片不会自动翻页，家长可按孩子的节奏切换；可以只看或随时结束。'
     : mode === 'child' ? '孩子可自己点图片听完整页，或点句子前的喇叭重听。图片不会自动翻页，点“下一张”继续；请家长在附近。'
@@ -326,12 +341,9 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       <Link className="ux-learning-back" to={backTo} state={backState} onClick={event => { if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>{backLabel}</Link>
       <p className="formal-scene-code">{scene.scene_id} · {scene.category_title ?? index.groups[scene.category] ?? scene.category}</p>
       <h1 tabIndex={-1}>{scene.title}</h1>
-      <div className="formal-mode-row" role="group" aria-label="学习方式">
-        {modes.map(item => <button type="button" key={item.id} aria-pressed={mode === item.id} onClick={() => selectMode(item.id)}>{item.label}</button>)}
-      </div>
       <p className="formal-frame-count">第 {frameIndex + 1} / {frames.length} 张</p>
     </header>
-    {mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => void playFrame(frame)}>
+    {mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => {logPosition(frameIndex);void playFrame(frame);}}>
       <CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`} />
     </button>}
     {lines.length > 0 && <h2 className="ux-learning-dialogue-title">本页对话</h2>}
@@ -341,7 +353,6 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       </button>)}
     </div>
     <p className="formal-play-status" role="status" aria-live="polite">{paused ? '已暂停' : notice || (playing ? `正在播放：${lines.find(line => line.line_id === activeLine)?.text_en ?? ''}` : showTips && frameComplete ? mode === 'echo' && frameIndex < frames.length - 1 ? '本张完成，稍候继续下一张。' : '本张播放完成，请手动切换图片。' : '')}</p>
-    {mode === 'read' && index.word_cards.some(card=>card.source_scenes.includes(sceneId) && card.reveal === 'parent_after_demo') && isLastFrame && demonstratedFrame !== frame.event_frame_id && <p><button onClick={() => void playFrame(frame)}>播放本页后查看词卡</button></p>}
     {frame.hold_after_audio_ms && !frameComplete && <p>请先播放本页，完成等待后再继续。{mode === 'read' && <button onClick={() => void playFrame(frame)}>播放本页</button>}</p>}
     <div className="formal-frame-controls" aria-label="翻页与播放"><button disabled={frameIndex === 0} onClick={() => changeFrame(frameIndex - 1)}>上一张</button><button disabled={!canAdvance || isLastFrame} onClick={() => changeFrame(frameIndex + 1)}>下一张</button><button onClick={togglePause}>{paused ? '继续' : '暂停'}</button></div>
     <ParentDisclosure title={guideTitle}><p>{parentText}</p><p>请按孩子的兴趣和反应调整；不要求重复，也不把练习表现当成能力结论。</p></ParentDisclosure>
@@ -351,7 +362,7 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       {storyAndRhythm.map(item => <Link className="button-link" key={item.id} onClick={stop}
         to={{pathname:'/listen', search:new URLSearchParams({kind:item.kind==='rhythm'?'rhyme':'story',scene:sceneId,courseMedia:item.id,view:'play'}).toString()}}>听{item.kind==='rhythm'?'音乐':'故事'}：{item.title}</Link>)}
     </section>}
-    <Link className="formal-finish" to={backTo} state={backState} onClick={event => { if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>结束课程</Link>
+    <Link className="formal-finish" to={backTo} state={backState} onClick={event => { if (isLastFrame&&firstInteraction.current&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)logPosition(frameIndex,true); if (returnToPrevious && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); returnToPrevious(); } else stop(); }}>结束课程</Link>
   </section>;
 }
 

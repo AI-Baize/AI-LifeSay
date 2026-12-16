@@ -1,3 +1,4 @@
+import FormalControlledReader from './FormalControlledReader';
 import developerQr from '../assets/developer-wechat.png';
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -102,6 +103,8 @@ export default function FormalResourceCenter() {
     } catch {setMessage(saveToFile?'无法保存设备申请，请重试。':'无法生成设备申请，请检查设备和应用身份。');}
     finally {setRequestBusy(false);}
   };
+  const readerId=query.get('reader');
+  if (readerId) return <FormalControlledReader key={readerId} id={readerId}/>;
   if (isRequest) return <section className="ux-resources ux-device-request">
     <Link className="button-link" to="/settings/resources">‹ 返回课程资源</Link>
     <h1 tabIndex={-1}>设备申请</h1><p>为这台设备申请课程许可。设备申请不等于课程许可。</p>
@@ -139,6 +142,7 @@ export default function FormalResourceCenter() {
         {(expanded ? rows : rows.slice(0, 1)).map(row => <article key={row.id}>
           <h3>{row.archiveName}</h3><p className="product-muted">{row.level} · 资源版本：{row.version}</p>
           <p>已导入 · {row.authorized ? '已授权，可使用' : '未授权，暂不可使用'}</p>
+          {row.authorized && row.profile==='lifesay-runtime-controlled-reader-v1' && <Link className="button-link" to={'/settings/resources?reader='+encodeURIComponent(row.id)}>打开受控小读本</Link>}
           {!row.authorized && <button onClick={() => pick('license')}>导入匹配设备许可</button>}
         </article>)}
         {rows.length > 1 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? '收起' : `展开全部（${rows.length}）`}</button>}

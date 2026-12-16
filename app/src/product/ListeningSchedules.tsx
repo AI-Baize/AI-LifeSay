@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
+import {useFamilyListening} from './familyListening';
 import { useCourseIndex } from './formalCourseData';
 import { listeningSceneGroups, ListeningScenePicker } from './ListeningScenePicker';
 import { androidListening, listeningNative, saveListeningPlan, type ListeningPlan } from './listeningNative';
@@ -129,7 +130,8 @@ function TimeColumn({label,value,limit,onChange,offset=0,loop=false}: {
 const executionLabels = {triggered:'已触发，正在准备播放',played:'已开始播放',missed:'未在有效时间内触发',failed:'播放启动失败'};
 
 export default function ListeningSchedules() {
-  const { index } = useCourseIndex();
+  const { index:baseIndex } = useCourseIndex();
+  const index=useFamilyListening(baseIndex,true);
   const [plans,setPlans] = useState<ListeningPlan[]>([]);
   const [exact,setExact] = useState(false);
   const [registeredAt,setRegisteredAt] = useState(0);
@@ -151,6 +153,7 @@ export default function ListeningSchedules() {
   const [calendar,setCalendar] = useState<{ granted: boolean; names: string[] }>();
   const groups = listeningSceneGroups(index, 'immersion');
   const scenes = [...groups.values()].flat();
+  const familySelected=!!draft?.scenes.some(id=>id.startsWith('FAMILY-LISTEN-'));
   const title = (plan: ListeningPlan) => plan.note || scenes.find(scene => scene.scene_id === plan.scenes[0])?.title || '熏听';
   const report = (reason: unknown) => {
     const message = reason && typeof reason === 'object' && 'message' in reason
@@ -287,10 +290,10 @@ export default function ListeningSchedules() {
       {conflict && <div className="schedule-conflict"><p className="schedule-error" id="schedule-time-error" role="alert" ref={timeError} tabIndex={-1}>{error}</p><p>草稿仍保留。调整时间或重复规则后再保存。</p><div className="row"><button onClick={() => document.querySelector<HTMLElement>('.schedule-time [role=spinbutton]')?.focus()}>修改时间</button><button onClick={() => openPanel('repeat')}>修改重复</button></div></div>}
       <button className="schedule-field" onClick={() => openPanel('repeat')}><span><strong>重复</strong><small>{repeatLabel(draft) || '请选择重复日期'}</small></span><span aria-hidden="true">›</span></button>
       <button className="schedule-field" aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={() => setPickerOpen(true)}><span><strong>场景</strong><small>{draft.scenes.length ? (index?.scenes.find(scene => scene.scene_id === draft.scenes[0])?.title ?? '所选场景') + ' · 已选 ' + draft.scenes.length + ' 个' : '请选择场景'}</small></span><span aria-hidden="true">›</span></button>
-      <button className="schedule-field" onClick={() => openPanel('count')}><span><strong>播放次数</strong><small>{draft.playCount ?? 1} 次（可选 1–10 次）</small></span><span aria-hidden="true">›</span></button>
+      <button className="schedule-field" disabled={familySelected} onClick={() => openPanel('count')}><span><strong>播放次数</strong><small>{familySelected?'1 次（含亲子场景）':(draft.playCount ?? 1)+' 次（可选 1–10 次）'}</small></span><span aria-hidden="true">›</span></button>
       <label className="schedule-field"><span><strong>震动</strong><small>{draft.vibrate ? '已开启 · 震动 10 秒' : '已关闭 · 开启后震动 10 秒'}</small></span><input role="switch" type="checkbox" checked={draft.vibrate} onChange={event => update({vibrate:event.currentTarget.checked})}/></label>
       <label className="schedule-field schedule-note"><span><strong>备注</strong><small>{draft.note.length}/40</small></span><input value={draft.note} maxLength={40} placeholder="默认使用首个场景名称" onChange={event => update({note:event.currentTarget.value})}/></label>
-      <p className="product-muted">所选场景按顺序播放 {draft.playCount ?? 1} 次后结束。</p>
+      <p className="product-muted">所选场景按顺序播放 {familySelected?1:draft.playCount ?? 1} 次后结束。</p>
       {!exact && <p className="schedule-local-note">可以先保存计划；允许「闹钟和提醒」后才能到点播放。</p>}
       <div className="schedule-dock"><button className="primary" disabled={!canSave} onClick={() => void save(draft,true)}>{busy ? '正在保存…' : '保存定时'}</button></div>
       {editingExisting && !!draft.nextAt && <button disabled={busy} onClick={() => void listeningNative.addToCalendar({at:draft.nextAt!,title:title(draft)}).catch(report)}>将已保存的下次熏听添加到手机日历</button>}

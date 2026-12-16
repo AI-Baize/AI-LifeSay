@@ -213,12 +213,23 @@ public class ListeningPlugin extends Plugin {
         call.resolve(result);
     }
 
+    @PluginMethod public void readerQuiet(PluginCall call) {
+        String token=call.getString("token","");
+        if(!token.matches("[a-f0-9-]{36}")){call.reject("无效阅读会话");return;}
+        getActivity().runOnUiThread(()->{
+            ListeningService.setChildQuiet(token,Boolean.TRUE.equals(call.getBoolean("active")));
+            call.resolve();
+        });
+    }
+
     @PluginMethod public void play(PluginCall call) {
+        if(ListeningService.childQuiet()){call.reject("首次阅读期间不播放音频");return;}
         try {
             Intent intent = ListeningService.playIntent(getContext(),call.getArray("scenes"),
                 call.getString("kind","immersion"),
                 call.getInt("scene",0),call.getInt("line",0))
-                .putExtra("manualPlayback",true);
+                .putExtra("manualPlayback",true)
+                .putExtra("repeatQueue",call.getBoolean("repeatQueue",true));
             String cache=call.getString("cache");
             JSONObject caches=call.getObject("caches");
             if (cache!=null && caches!=null && caches.length()>0) {

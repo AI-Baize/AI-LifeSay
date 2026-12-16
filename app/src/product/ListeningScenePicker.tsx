@@ -31,12 +31,13 @@ export function listeningSceneGroups(index: CourseIndex | null, kind: ListeningK
   return groups;
 }
 
-export function ListeningScenePicker({ groups, labels, selected, onConfirm, onCancel, sceneLabel }: {
+export function ListeningScenePicker({ groups, labels, selected, onConfirm, onCancel, sceneLabel, validateSelection }: {
   groups: Map<string, FormalScene[]>;
   labels: Record<string, string>;
   selected: string[];
   sceneLabel?: (scene: FormalScene) => string;
   onConfirm: (ids: string[]) => void;
+  validateSelection?: (ids: string[]) => string | undefined;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(selected);
@@ -49,6 +50,7 @@ export function ListeningScenePicker({ groups, labels, selected, onConfirm, onCa
   };
   const availableIds = new Set([...groups.values()].flat().map(scene => scene.scene_id));
   const selectedAvailable = draft.filter(id => availableIds.has(id));
+  const invalidSelection=validateSelection?.(selectedAvailable);
   const sceneName = (scene: FormalScene) => sceneLabel?.(scene) ?? scene.title;
   const filtered = [...groups].flatMap(([group, scenes]) => {
     const first = scenes[0];
@@ -90,6 +92,7 @@ export function ListeningScenePicker({ groups, labels, selected, onConfirm, onCa
         })}
         {!!groups.size && !filtered.length && <p className="listen-picker-empty" role="status">{query ? '没有匹配场景。' : '尚未选择场景。'} {query ? <button type="button" onClick={() => setFilter('')}>清空搜索</button> : <button type="button" onClick={() => setOnlySelected(false)}>查看所有主题</button>}</p>}
       </div>
-      <div className="listen-picker-footer"><span role="status">已选 {selectedAvailable.length} 个小场景</span><div className="listen-picker-actions"><button className="primary" disabled={!selectedAvailable.length} onClick={() => onConfirm(selectedAvailable)}>确认选择</button><button onClick={onCancel}>取消</button></div></div>
+      {invalidSelection && <p className="listen-picker-empty" role="status">{invalidSelection}</p>}
+      <div className="listen-picker-footer"><span role="status">已选 {selectedAvailable.length} 个小场景</span><div className="listen-picker-actions"><button className="primary" disabled={!selectedAvailable.length||!!invalidSelection} onClick={() => onConfirm(selectedAvailable)}>确认选择</button><button onClick={onCancel}>取消</button></div></div>
   </AppModal>;
 }

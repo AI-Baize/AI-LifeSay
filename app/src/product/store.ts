@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { findActivity, type Mode } from './catalog';
+import { inHistoryWindow, isLearningRecord, recentExperiences, type LearningRecord } from './learningHistory';
 
 export interface Preferences {
   auto: boolean; advance: boolean; echoPause: 'short' | 'standard' | 'long';
@@ -8,15 +9,15 @@ export interface Preferences {
 export interface Goal { week: string; text: string; savedAt: number | null }
 export interface Experience {
   id: string; version: string; group: string[]; mode: Mode; frame: number; unit: number;
-  startedAt: number; updatedAt: number; endedAt: number | null;
+  qualifiedAt?: number; startedAt: number; updatedAt: number; endedAt: number | null;
   reason: 'interrupted' | 'user_end' | 'group_done'; localDate: string; timezone: string;
 }
-interface Data { schema: 1; accepted: boolean; prefs: Preferences; selected: string; group: string[]; goals: Goal[]; experiences: Experience[] }
+interface Data { schema: 1; accepted: boolean; prefs: Preferences; selected: string; group: string[]; goals: Goal[]; experiences: Experience[]; learningHistory: LearningRecord[] }
 const KEY = 'aienglish-product-v1';
 const defaultInterestAge = 'A02';
 const defaults = (): Data => ({ schema: 1, accepted: false,
   prefs: { auto: true, advance: true, echoPause: 'standard', daily: true, recordTime: '20:00', age: defaultInterestAge, ageConfirmed: false, listening: 'unknown', speaking: 'unknown', reading: 'unknown' },
-  selected: 'hello', group: [], goals: [], experiences: [] });
+  selected: 'hello', group: [], goals: [], experiences: [], learningHistory: [] });
 export const localDate = (n = Date.now()) => { const d = new Date(n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export function localWeek(n = Date.now()) { const d = new Date(n); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return localDate(d.getTime()); }
 export const retained = (g: Goal, now = Date.now()) => g.savedAt === null || now < g.savedAt + 30 * 86400000;
@@ -39,7 +40,7 @@ function decode(value: unknown): Data {
       || !Number.isInteger(e.frame) || e.frame < 0 || !Number.isInteger(e.unit) || e.unit < 0
       || !Number.isFinite(e.startedAt) || !Number.isFinite(e.updatedAt) || !(e.endedAt === null || Number.isFinite(e.endedAt))
       || !['interrupted', 'user_end', 'group_done'].includes(e.reason) || typeof e.localDate !== 'string' || typeof e.timezone !== 'string')) throw new Error('Invalid values');
-  return { ...d, prefs: { ...p, age: p.ageConfirmed === false ? defaultInterestAge : p.age, ageConfirmed: p.ageConfirmed !== false }, goals: d.goals.filter(g => retained(g)) };
+  return { ...d, learningHistory: Array.isArray(d.learningHistory) ? d.learningHistory.filter(isLearningRecord).filter(item=>inHistoryWindow(item.at)).sort((a,b)=>b.at-a.at) : [], experiences: recentExperiences(d.experiences), prefs: { ...p, age: p.ageConfirmed === false ? defaultInterestAge : p.age, ageConfirmed: p.ageConfirmed !== false }, goals: d.goals.filter(g => retained(g)) };
 }
 interface Store {
   data: Data; error: string | null; blocked: boolean; ready: boolean;
@@ -47,6 +48,8 @@ interface Store {
   preferences: (patch: Partial<Preferences>) => boolean;
   select: (id: string) => boolean; setGroup: (ids: string[]) => boolean;
   saveGoal: (week: string, text: string) => boolean; deleteGoal: (week: string) => boolean;
+  recordLearning: (item: LearningRecord) => boolean;
+  pruneHistory: () => void;
   experience: (item: Experience) => boolean; erase: () => boolean;
   exportData: () => void;
   migrateGoals: (goals: Record<string, string>, dates: Record<string, number>) => boolean;
@@ -63,7 +66,11 @@ export const useProductStore = create<Store>((set, get) => {
   return {
     data: defaults(), error: null, blocked: false, ready: false,
     load() {
-      try { const value = localStorage.getItem(KEY); set({ data: value ? decode(JSON.parse(value)) : defaults(), error: null, blocked: false, ready: true }); }
+      try { const value=localStorage.getItem(KEY), parsed=value ? JSON.parse(value) : null, data=value ? decode(parsed) : defaults(); let warning:null|string=null;
+        if (value && (parsed.experiences.length!==data.experiences.length || (Array.isArray(parsed.learningHistory) && parsed.learningHistory.length!==data.learningHistory.length))) {
+          try { localStorage.setItem(KEY, JSON.stringify({...parsed, experiences:data.experiences, learningHistory:data.learningHistory})); } catch { warning='本机无法清理过期学习记录，旧数据未被覆盖。'; }
+        }
+        set({data,error:warning,blocked:false,ready:true}); }
       catch { set({ blocked: true, ready: true, error: '本机资料无法读取，已保留原始数据。请导出原始备份或重新读取，避免覆盖。' }); }
     },
     accept: () => commit({ ...get().data, accepted: true }),
@@ -76,6 +83,22 @@ export const useProductStore = create<Store>((set, get) => {
       return commit({ ...get().data, goals: [...get().data.goals.filter(g => g.week !== week && retained(g)), { week, text: text.trim(), savedAt: Date.now() }] });
     },
     deleteGoal: week => commit({ ...get().data, goals: get().data.goals.filter(g => g.week !== week) }),
+    recordLearning(item) {
+      if (!get().ready || !isLearningRecord(item) || !inHistoryWindow(item.at)) return false;
+      const d=get().data;
+      return commit({...d,learningHistory:[item,...d.learningHistory.filter(e=>e.id!==item.id)]});
+    },
+    pruneHistory() {
+      const d=get().data;
+      if (!get().ready || get().blocked) return;
+      const learningHistory=d.learningHistory.filter(e=>inHistoryWindow(e.at)), experiences=recentExperiences(d.experiences);
+      if (learningHistory.length===d.learningHistory.length && experiences.length===d.experiences.length) return;
+      try {
+        const raw=localStorage.getItem(KEY);
+        if (raw) { const parsed=JSON.parse(raw); localStorage.setItem(KEY,JSON.stringify({...parsed,learningHistory,experiences})); }
+        set({data:{...d,learningHistory,experiences}});
+      } catch { set({error:'本机无法清理过期学习记录，旧数据未被覆盖。'}); }
+    },
     experience(item) {
       if (!get().data.accepted) return false;
       return commit({ ...get().data, experiences: [item, ...get().data.experiences.filter(e => e.id !== item.id)] });

@@ -1,21 +1,6 @@
-# AI LifeSay 0.97.4（1180）
+# AI LifeSay 0.98 (1221)
 
-- 小场景详情恢复「带着做、跟读、点读、自己读」四种学习方式。
-- 「听一听」中的「熏听韵律」更名为「音乐」；熏听、音乐、故事详情不再显示「停止」，保留暂停、继续和切段。
-- 支持后台及锁屏播放；队列有可切换的场景时，锁屏媒体控件可前后切换场景。
-- 优化场景列表缩略图和播放音量，去掉场景选择弹窗中重复的「已选」文字。
-- APK 保留 30 个内置免费场景。可直接覆盖安装同一签名的旧版，无需先卸载。
-
-# AI LifeSay 0.97（1175）
-
-- 首页和「学习 → 按场景」恢复双列小场景，返回后保留原目录位置。
-- 定时熏听支持小时 23 ↔ 00、分钟 59 ↔ 00 双向循环；四个选景弹窗统一为 15 px 小场景标题。
-- 课程资源与设备申请页更新资源包按钮样式。免费 30 场景继续随 APK 提供，授权课程资源独立交付。
-- 支持从同一签名的旧版覆盖安装；已有课程和设备许可不需要因升级而重新导入。
-
-# AI LifeSay 0.95 — 免费 30 场景
-
-- 面向家庭陪伴学习，APK 包含首期免费 30 个场景。
-- 「听一听」支持多选场景和整组勾选。熏听多选时，场景进度和循环说明分行显示。
-- 免费内容随 App 安装即可使用。
-
+- Preserves the current public course and media catalog.
+- Updates learning navigation and the story/course listening layout so images and text follow the current cue when supported by the imported resource.
+- Keeps the existing Android package identity and release signing certificate.
+- Does not include R28 review packages, private acceptance media, new entitlements, or device-bound test configuration. Existing paid resources still require their existing authorization.

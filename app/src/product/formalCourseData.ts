@@ -7,7 +7,7 @@ export type FormalScene = { scene_id: string; title: string; category: string; c
 export type EventFrame = { scene_id: string; event_frame_id: string; index: number; branch_id: string; line_ids: string[]; image: string; parent_select?:true; optional_choices?:true; next?:number|null; choices?:{label:string;target:number}[]; hold_after_audio_ms?:number };
 export type WordCard = { asset_id: string; word_en: string; audio_asset?: string | null; source_scenes: string[]; image: string; reveal?:'parent_after_demo' };
 export type ListeningKind = 'immersion' | 'rhyme' | 'story' | 'song';
-export type ListeningProgram = { id: string; scene_id: string; kind: ListeningKind; title: string; audio_mode: string; source: string; lines: { id: string; text: string; audio_asset?: string }[] };
+export type ListeningProgram = { id: string; scene_id: string; kind: ListeningKind; title: string; audio_mode: string; source: string; family?: {adultOnly:boolean;stage:string;transcript:{en:string;zh:string;audio?:string;prop?:string;image?:string;startMs?:number}[];cover?:string;guide?:string;activityId?:string}; lines: { id: string; text: string; audio_asset?: string; familyAudio?: string; translation?: string }[] };
 export type CourseIndex = { revision_id: string; runtime_gate: { runtime_enabled: boolean; scope?: string }; groups: Record<string, string>; scenes: FormalScene[]; event_frames: EventFrame[]; word_cards: WordCard[]; listening_programs?: ListeningProgram[]; listening_availability?: { song?: { available: boolean; reason: string } }; unavailableLicensedScenes?: string[]; unavailableLicensedLevels?: string[] };
 export const courseAssetBase = `${import.meta.env.BASE_URL}course-package/`;
 export const formalPackageBase = `${courseAssetBase}formal-v1.1/`;
@@ -64,3 +64,4 @@ export function useCourseIndex(activeSceneId?: string) {
   }, [activeSceneId]);
   return { index, error,catalogNotice };
 }
+

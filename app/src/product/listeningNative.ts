@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { familyAssetUrl } from './offscreenFamilyCatalog';
 import { formalPackageBase, type ListeningKind, type CourseIndex } from './formalCourseData';
 
 export interface ListeningPlan {
@@ -27,10 +28,11 @@ interface Plans {
 }
 
 type CachedScene = {cache:string;scene:number;speed:number;title?:string};
-type NativeStart = { scenes:string[];kind:ListeningKind;scene:number;line:number;positionMs?:number };
+type NativeStart = { scenes:string[];kind:ListeningKind;scene:number;line:number;positionMs?:number; repeatQueue?:boolean };
 export type NativeListeningStatus = {status?: 'playing'|'paused'|'complete'|'error'|'idle'; identity?:string;kind?:ListeningKind;scene?:number;line?:number;positionMs?:number;manual?:boolean};
 export const androidListening = Capacitor.getPlatform() === 'android';
 export const listeningNative = registerPlugin<{
+  readerQuiet(options:{token:string;active:boolean}):Promise<void>;
   list(): Promise<Plans>;
   save(options: { plan: ListeningPlan }): Promise<Plans>;
   cacheClip(options: {cache:string;scene:number;line:number;data:string}): Promise<void>;
@@ -54,21 +56,23 @@ export async function saveListeningPlan(plan: ListeningPlan,index?: CourseIndex 
   const cache = crypto.randomUUID();
   const cachedScenes: Record<string,number> = Object.create(null);
   const cachedSceneTitles: Record<string,string> = Object.create(null);
-  const queue = {...plan, audioCache: '', cachedScenes,cachedSceneTitles};
+  const hasFamily=plan.scenes.some(id=>id.startsWith("FAMILY-LISTEN-"));
+  const queue = {...plan, ...(hasFamily?{playCount:1}:{}), audioCache: '', cachedScenes,cachedSceneTitles};
   try {
     for (const id of plan.scenes) {
       const scene = index.scenes.find(row => row.scene_id === id);
       const program = index.listening_programs?.find(row => row.kind === 'immersion' && row.scene_id === id);
-      if (!scene || !program) throw new Error('场景暂不可用，请重新选择。');
+      if (!scene || !program || (id.startsWith('FAMILY-LISTEN-') && (!program.family || program.family.adultOnly))) throw new Error('场景暂不可用，请重新选择。');
       const privateAudio = Boolean(encryptedCourses || scene.licensed_level_id || scene.segmented || !program.lines.length || !program.lines.every(line => line.audio_asset?.startsWith('audio/')));
       if (!privateAudio) continue;
       const lines = scene.segmented ? await (await import('../security/licensedSceneIndex')).loadSegmentedListening(scene) : program.lines;
-      if (!lines.length || lines.some(line => !line.audio_asset)) throw new Error(`「${scene.title}」暂无可定时播放的音频。`);
+      if (!lines.length || lines.some(line => !line.audio_asset && !(program.family && line.familyAudio))) throw new Error(`「${scene.title}」暂无可定时播放的音频。`);
       if (lines.length > 500) throw new Error(`「${scene.title}」超过单场景定时音频上限。`);
       const sceneSlot = Object.keys(cachedScenes).length;
       for (const [clipSlot,line] of lines.entries()) {
         const path = formalPackageBase + line.audio_asset;
-        const bytes = isLicensedAsset(path) ? await licensedAudioBytes(path) :
+        const bytes = program.family && line.familyAudio ? await readFamilyAudio(line.familyAudio) :
+          isLicensedAsset(path) ? await licensedAudioBytes(path) :
           encryptedCourses ? new Uint8Array((await decryptCourseFile('formal-v1.1/'+line.audio_asset)).bytes) : await (async()=>{
             const response = await fetch(path);
             if (!response.ok) throw new Error(`「${scene.title}」的定时音频读取失败。`);
@@ -93,7 +97,14 @@ export async function saveListeningPlan(plan: ListeningPlan,index?: CourseIndex 
 }
 
 
-export type ManualAudioScene = { id:string; speed:number; title?:string; assets:() => Promise<string[]> };
+async function readFamilyAudio(path:string) {
+  if (!/\.(mp3|wav)$/i.test(path)) throw Error('亲子音频路径无效。');
+  const r=await fetch(familyAssetUrl(path));
+  if(!r.ok)throw Error('无法读取亲子音频。');
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+export type ManualAudioScene = { id:string; speed:number; title?:string; family?:boolean; assets:() => Promise<string[]> };
 let requestGeneration=0;
 /** Same app-private, device-sealed cache as schedules; manual ownership ends with its native player. */
 export async function startManualListening(start:NativeStart, protectedScenes:ManualAudioScene[] = [], current=()=>true) {
@@ -113,7 +124,7 @@ export async function startManualListening(start:NativeStart, protectedScenes:Ma
         for (const [line,asset] of assets.entries()) {
           if (!alive()) return false;
           const path=formalPackageBase+asset;
-          const bytes=isLicensedAsset(path) ? await licensedAudioBytes(path) :
+          const bytes=entry.family ? await readFamilyAudio(asset) : isLicensedAsset(path) ? await licensedAudioBytes(path) :
             encryptedCourses ? new Uint8Array((await decryptCourseFile('formal-v1.1/'+asset)).bytes) :
             await (async()=>{const r=await fetch(path);if(!r.ok)throw Error('无法读取音频。');return new Uint8Array(await r.arrayBuffer());})();
           try {
