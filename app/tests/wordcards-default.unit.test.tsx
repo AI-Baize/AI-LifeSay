@@ -72,10 +72,10 @@ describe('immediate whole-scene cards',()=>{
  it('shows specialty v3 cards on first page without opening or advancing the separate feedback',()=>{
   enter('specialty-v3');
   visibleCards();
-  const parent = screen.getByText('家长：等待回应后查看示范').closest('details');
+  const parent = screen.getByText('查看示范').closest('details');
   expect(parent?.open).toBe(false);
   expect(fixture.playback).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button',{name:'下一页'}));
+  fireEvent.click(screen.getByRole('button',{name:'下一张'}));
   visibleCards();
  });
 });

@@ -27,6 +27,7 @@
         </activity>
 
         <service android:name=".ListeningService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".standalone.StandaloneMediaForegroundService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".ListeningAlarms" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

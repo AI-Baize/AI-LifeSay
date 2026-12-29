@@ -41,3 +41,16 @@
 
 .choice-practice-active{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#fffaf0;overflow:auto;margin:0;padding:.5rem;box-sizing:border-box}.choice-practice-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:30rem}.choice-practice-grid img{max-height:22vh}
 .formal-extension-words h3{font-size:15px;margin:12px 0 8px;color:var(--product-brand-dark)}
+
+/* 1227 specialty title/disclosure */
+.specialty-reader .ux-learning-lesson-header{grid-template-columns:minmax(0,1fr);align-items:start;justify-items:start;gap:.3rem}
+.specialty-reader .ux-learning-lesson-header .ux-learning-back{grid-column:1;grid-row:1;justify-self:start}.specialty-reader .ux-learning-lesson-header h1{grid-column:1;grid-row:2}
+.specialty-reader .ux-learning-lesson-header .formal-frame-count{grid-column:1;grid-row:3;justify-self:start}
+.specialty-reader .ux-learning-feedback>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:48px;cursor:pointer}
+.specialty-reader .ux-learning-feedback>summary::-webkit-details-marker{display:none}
+.specialty-demo-chevron{font-size:1.3rem;transition:transform .15s ease}
+.specialty-reader .ux-learning-feedback[open] .specialty-demo-chevron{transform:rotate(180deg)}
+.r18-directory .formal-grid.ux-scene-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 1226 mobile learning controls */
+.ux-v34-home-shortcuts>a.button-link{min-width:0;padding-inline:2px;white-space:nowrap;font-size:clamp(.8rem,3.5vw,1rem)}
+.choice-list-card{display:flex;flex-direction:column;gap:.4rem;text-align:left;min-width:0}.choice-list-card img{width:100%;aspect-ratio:4/3;object-fit:contain}.choice-list-card span{font-size:.85rem}.choice-practice-grid button[aria-pressed=true]{outline:3px solid #316d52;outline-offset:-3px;background:#e6f2e9}.choice-feedback{min-height:3.25rem;margin:.65rem 0;display:flex;align-items:center}.choice-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}.choice-controls button,.specialty-controls button{min-height:48px;min-width:0;padding-inline:2px;white-space:nowrap;font-size:clamp(.78rem,3.3vw,.95rem)}.specialty-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.8rem 0}.r18-directory h2 small{font-size:.8rem;font-weight:500;margin-left:.35rem}.r18-directory .formal-card small{font-size:.76rem;overflow-wrap:anywhere}.r18-directory .ux-learning-art img,.r18-lesson-art img{width:100%;height:auto;object-fit:contain;display:block}.r18-lesson-art img{max-height:48dvh}.r18-art-placeholder{display:block;aspect-ratio:4/3;background:#f1f7f5}.r18-gate{padding:.75rem}.r18-directory .course-group-caption small{margin-inline-start:auto}

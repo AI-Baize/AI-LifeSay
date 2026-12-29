@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {afterEach,expect,it,vi} from 'vitest';
+import {ChoicePractice,ChoicePracticeDirectory} from '../src/product/ChoicePractice';
+import {SpecialtyReader} from '../src/product/SpecialtyReader';
+import FormalAdultR18,{AdultR18Entry} from '../src/security/FormalAdultR18';
+const m=vi.hoisted(()=>({play:vi.fn(),pause:vi.fn(),resume:vi.fn(),cancel:vi.fn(),record:vi.fn(),media:vi.fn(),open:vi.fn()}));
+vi.mock('../src/product/useLearningRecord',()=>({useLearningRecord:()=>m.record}));
+vi.mock('../src/product/formalCourseData',()=>({courseAssetBase:'/course/',formalPackageBase:'/formal/'}));
+vi.mock('../src/security/courseVault',()=>({courseResourceUrl:(path:string)=>Promise.resolve(path),releaseCourseUrl:()=>{}}));
+vi.mock('../src/security/CourseImage',()=>({CourseImage:({src}:{src:string})=><img src={src} alt=""/>}));
+vi.mock('../src/product/SceneWordCards',()=>({SceneWordCards:()=>null}));
+vi.mock('../src/services/audio',()=>({cancelAudio:()=>{}}));
+vi.mock('../src/services/coursePlayback',()=>({CoursePlayback:class{token=0;cancel(){this.token++;m.cancel();}pause(){m.pause();}resume(){m.resume();}wait(){return Promise.resolve(true);}play(path:string){return m.play(path);}}}));
+vi.mock('../src/security/formalLevelImport',()=>({listFormalLevels:()=>Promise.resolve([{authorized:true,profile:'lifesay-runtime-adult-lessons-v1',id:'r18'}]),openFormalAdultR18:m.open}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+const practice={options:Array.from({length:5},(_,i)=>({image:'img'+i,audio:'cue'+i,continuation:['next'+i]}))};
+it('lists transportation, plays then repeats current line, checks answers, shows next scene disabled, advances and exits',async()=>{
+ m.play.mockResolvedValue(true);render(<ChoicePractice practice={practice} stopParent={()=>{}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:/交通工具/}));
+ expect(screen.getByText('第 1 / 5 题')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'播放'}));
+ await screen.findByRole('button',{name:'重听'});expect(m.play).toHaveBeenLastCalledWith('/formal/cue0');
+ fireEvent.click(screen.getByRole('button',{name:'重听'}));await waitFor(()=>expect(m.play).toHaveBeenCalledTimes(2));
+ const buttons=screen.getAllByRole('button',{name:/图片选项/});
+ const right=buttons.find(b=>b.querySelector('img')?.getAttribute('src')==='/course/img0')!;
+ const wrong=buttons.find(b=>b!==right)!;
+ fireEvent.click(wrong);expect(screen.getByText('你可以再听一次，或者重新选择图片')).toBeTruthy();
+ fireEvent.click(right);expect(screen.getByText('你选对了，真棒！')).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'继续'})).toBeNull();expect((screen.getByRole('button',{name:'下一场'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'下一题'}));expect(screen.getByText('第 2 / 5 题')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'退出'}));expect(screen.getByRole('button',{name:/交通工具/})).toBeTruthy();
+});
+it('next scene opens its first question if an actual second scene exists',async()=>{
+ render(<ChoicePracticeDirectory scenes={[{id:'D14',title:'交通工具',practice},{id:'D15',title:'其他场景',practice:{options:[{image:'other',audio:'other'}]}}]} stopParent={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:/交通工具/}));await screen.findByRole('button',{name:'下一场'});fireEvent.click(screen.getByRole('button',{name:'下一场'}));await screen.findByRole('heading',{name:'其他场景'});expect(await screen.findByText('第 1 / 1 题')).toBeTruthy();expect((screen.getByRole('button',{name:'下一场'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'退出'}));expect(screen.getByRole('heading',{name:'听音选图'})).toBeTruthy();
+});
+it('specialty audio text appears once; pause/resume and next image cancel session',async()=>{
+ let finish:(ok:boolean)=>void=()=>{};m.play.mockImplementation(()=>new Promise<boolean>(r=>{finish=r;}));
+ const scene={scene_id:'sp',category:'SP',title:'专项课',runtime_enabled:true,dialogue_lines:[],licensed_level_id:'SP.READALOUD',specialty:{kind:'read_aloud' as const,pages:[{text:'Read this.',prompts:[{text:'Read this.',audio:'a'}],feedback:[]},{text:'Next.',prompts:[{text:'Next.',audio:'b'}],feedback:[]}]}};
+ render(<MemoryRouter><SpecialtyReader scene={scene} backTo="/learn" wordCards={[]}/></MemoryRouter>);
+ expect(screen.getAllByText('Read this.')).toHaveLength(1);const heading=screen.getByRole('heading',{name:'专项课'});const back=screen.getByRole('link',{name:'返回'});expect(back.nextElementSibling).toBe(heading);expect(heading.nextElementSibling?.textContent).toBe('第 1 / 2 张');
+ fireEvent.click(screen.getByRole('button',{name:'播放'}));await waitFor(()=>expect(m.play).toHaveBeenLastCalledWith('/formal/a'));
+ fireEvent.click(screen.getByRole('button',{name:'暂停'}));expect(m.pause).toHaveBeenCalledTimes(1);
+ fireEvent.click(screen.getByRole('button',{name:'播放'}));expect(m.resume).toHaveBeenCalledTimes(1);
+ fireEvent.click(screen.getByRole('button',{name:'下一张'}));expect(screen.getByText('Next.')).toBeTruthy();
+ await act(async()=>finish(true));expect(screen.getByRole('button',{name:'播放'})).toBeTruthy();
+});
+it('single-image decoding scene shows its approved illustration and keeps demo collapsed after controls',()=>{
+ const scene={scene_id:'sp',category:'SP',title:'拼读小场景',runtime_enabled:true,dialogue_lines:[],licensed_level_id:'SP.DECODING',specialty:{kind:'decoding' as const,pages:[{feedback_image:'only.webp',prompts:[{text:'Listen.',audio:'a'}],feedback:[{text:'Answer.',audio:'b'}]}]}};
+ const {container}=render(<MemoryRouter><SpecialtyReader scene={scene} backTo="/learn" wordCards={[]}/></MemoryRouter>);
+ expect(container.querySelector('img')?.getAttribute('src')).toBe('/course/only.webp');
+ expect(container.querySelector('details')?.open).toBe(false);
+ expect(container.querySelector('.specialty-controls')?.nextElementSibling?.tagName).toBe('DETAILS');
+ expect(container.querySelectorAll('img')).toHaveLength(1);
+});
+it('R18 authorized directory shows first cover without confirmation, expands 35 lessons; detail plays pauses resumes and changes lesson',async()=>{
+ const lessons=Array.from({length:35},(_,i)=>({lessonId:'ph'+i,title:'课 '+i,words:['sit','pin']}));
+ m.media.mockImplementation((id:string,kind:string)=>Promise.resolve('/'+id+'/'+kind));
+ m.open.mockResolvedValue({lessons,media:m.media,previewImage:(id:string)=>m.media(id,'image',true)});
+ const d=render(<MemoryRouter><AdultR18Entry/></MemoryRouter>);
+ await waitFor(()=>expect(d.container.querySelector('summary img')).toBeTruthy());expect(screen.queryByRole('button',{name:/家长确认/})).toBeNull();
+ const details=d.container.querySelector('details')!;expect(details.open).toBe(false);details.open=true;fireEvent(details,new Event('toggle'));await screen.findByText('课 0');expect(d.container.querySelectorAll('.ux-scene-cards a')).toHaveLength(35);
+ await waitFor(()=>expect(m.media).toHaveBeenCalledWith('ph0','image',true));
+ cleanup();
+ m.play.mockImplementation(()=>new Promise(()=>{}));
+ render(<MemoryRouter><FormalAdultR18 id="r18"/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:/家长确认/}));await screen.findByRole('heading',{name:'课 0'});expect(screen.getByRole('link',{name:'‹ 返回'})).toBeTruthy();expect(screen.queryByText(/整词跟读示范/)).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'播放',exact:true}));await waitFor(()=>expect(m.play).toHaveBeenLastCalledWith('/ph0/audio'));
+ fireEvent.click(screen.getByRole('button',{name:'暂停'}));expect(m.pause).toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'播放',exact:true}));expect(m.resume).toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'下一课'}));expect(screen.getByRole('heading',{name:'课 1'})).toBeTruthy();
+});

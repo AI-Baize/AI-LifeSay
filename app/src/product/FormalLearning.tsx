@@ -1,8 +1,10 @@
+import {diagnosticStart,diagnosticImageReady} from './performanceDiagnostics';
 import {orderDailyFlow} from './courseOrder';
 export {orderDailyFlow} from './courseOrder';
 import {formalOffset,sceneFrames,sceneVersion} from './formalResume';
 import {inHistoryWindow,type FormalPosition} from './learningHistory';
 import {SpecialtyReader} from './SpecialtyReader';
+import {AdultR18Entry} from '../security/FormalAdultR18';
 import {SpecialtyCardMeta} from './SpecialtyCardMeta';
 import {SceneWordCards} from './SceneWordCards';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +15,7 @@ import { SpeakerIcon } from '../components/SpeakerIcon';
 import { cancelAudio } from '../services/audio';
 import { cancelSpeech } from '../services/tts';
 import { CoursePlayback } from '../services/coursePlayback';
+import {pauseManualForForeground} from './listeningNative';
 import { useProductStore } from './store';
 import { StartingPointControl } from './HomePreferences';
 import { CourseSearch } from './CourseSearch';
@@ -143,7 +146,7 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
         {([['listening','生活听说'],['phonics','拼读'],['reading','文字与阅读']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={scope===id} onClick={()=>setFilter('scope',id)}>{label}</button>)}
       </div>}
     {!embedded && compact && !search && (scope==='preview'||scope==='all'||scope==='listening') && <h3>生活场景</h3>}
-    {!embedded && scope==='phonics' && <div className="ux-panel"><h2>自然拼读</h2><p>听辨起始音 → 字母和声音 → 合成与首读。</p>{matches.length ? <p>这里只显示本机当前可用的拼读课程。</p> : <><p>{search ? '没有找到符合搜索的可用拼读课程。' : '本机暂无可用的自然拼读专项。已取得专项资源包和本机许可时，可到课程资源页导入。'}</p>{!search&&<Link className="button-link" to="/settings/resources">打开课程资源</Link>}</>}</div>}
+    {!embedded && scope==='phonics' && <AdultR18Entry search={search}/>}
     {search && <div className="ux-learning-match" role="status"><span>符合「{query.get('q')?.trim()}」的场景：{matches.length} 个</span><button onClick={() => setFilter('q','')}>清除搜索</button></div>}
     {shownGroups.map(group => {
       const matchingScenes = matches.filter(scene => scene.category === group);
@@ -156,6 +159,7 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
           return <Link id={`course-card-${scene.scene_id}`} className="formal-card" key={scene.scene_id} to={`/courses/${scene.scene_id}${sceneSuffix}`} state={state}
             onClick={event => {
               if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              diagnosticStart();
               const open = Array.from(directory.current?.querySelectorAll<HTMLDetailsElement>('details[data-course-group][open]') ?? []);
               saveDirectoryAnchor({ ...state.courseReturn, groups: open.map(item => item.dataset.courseGroup!), top: event.currentTarget.getBoundingClientRect().top, scrollY:window.scrollY, previewAge });
             }}>
@@ -167,16 +171,16 @@ export function FormalCourseListPage({ embedded = false, title = '学习',showSe
       {
         const first = scenes[0]!;
         const cover = directoryAssets.entries.get(first.scene_id)?.cover;
-        const groupTitle = index.groups[group] ?? first.category_title ?? '课程主题';
+        const groupTitle = group==='SP'?(scope==='reading'?'阅读专项':scope==='phonics'?'拼读专项':scenes.every(s=>courseType(s)==='reading')?'阅读专项':'拼读专项'):index.groups[group] ?? first.category_title ?? '课程主题';
         return <details key={`${group}:${search}`} data-course-group={group} className="course-group" open={search ? true : undefined}><summary><span className="ux-directory-cover" aria-hidden="true">{cover && <CourseImage src={`${assetBase}${cover}`} alt="" loading="lazy" variant="thumbnail"/>}</span><span className="course-group-caption"><strong>{/^[CT]\d{2}$/.test(group) && groupTitle !== group ? `${group} · ` : ''}{groupTitle}</strong><span>{scenes.length}个小场景</span><DisclosureCue/></span></summary><div className="course-group-body">{cards}<button className="parent-disclosure-close" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}><ChevronIcon up/>收起小场景</button></div></details>;
       }
     })}
-    {!matches.length && <p role="status">{search ? '没有找到匹配的课程。可以清除搜索或换一个词。' : '当前筛选下暂无可用场景。'}{!embedded && scope !== 'all' && <> <button onClick={() => setFilter('scope','all')}>查看全部课程</button></>}</p>}
+    {!matches.length && scope!=='phonics' && <p role="status">{search ? '没有找到匹配的课程。可以清除搜索或换一个词。' : '当前筛选下暂无可用场景。'}{!embedded && scope !== 'all' && <> <button onClick={() => setFilter('scope','all')}>查看全部课程</button></>}</p>}
   </section>;
 }
 
 function HomeShortcuts() {
- return <nav className="ux-v34-home-shortcuts" aria-label="快捷学习"><Link className="button-link" to="/learn?view=scenes&scope=phonics">拼读</Link><Link className="button-link" to="/learn?view=scenes&scope=reading">文字与阅读</Link></nav>;
+ return <nav className="ux-v34-home-shortcuts" aria-label="快捷学习"><Link className="button-link" to="/learn?view=scenes&scope=phonics">拼读</Link><Link className="button-link" to="/learn?view=scenes&scope=reading">文字与阅读</Link><Link className="button-link" to="/play/choice-practice" state={{originHome:true}}>听音选图</Link></nav>;
 }
 export function FormalCourseScenePage() {
   const { sceneId = '' } = useParams();
@@ -252,9 +256,11 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
    const wrote=record({title:scene.title,kind:'场景学习',detail:'第 '+(n+1)+' 张',done,...(saved&&!done?{formal:saved}:{})},keepTime);
    if(wrote)firstInteraction.current=true;
   };
+  const admit=useCallback(async(token:number)=>{try{const result=await pauseManualForForeground(()=>token===player.token);if(token!==player.token)return false;if(!result.ok){setNotice(result.message);setPlaying(false);return false;}return true;}catch{if(token===player.token){setNotice('无法暂停后台音频，请重试。');setPlaying(false);}return false;}},[player]);
   const playFrame = useCallback(async (target = frame, onSuccess?:()=>void) => {
     if (!target || !scene || target.parent_select) return;
     stop(); const token = player.token; setNotice(''); setPlaying(true);
+    if(!await admit(token))return;
     for (const line of target.line_ids.map(resolveLine).filter((line): line is FormalLine => Boolean(line))) {
       if (!await player.wait(0, token)) return;
       setNotice(''); setActiveLine(line.line_id);
@@ -269,10 +275,11 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
     }
     if (target.hold_after_audio_ms) { setNotice('请留在本页，一起完成动作。'); if (!await player.wait(target.hold_after_audio_ms, token)) return; }
     if (await player.wait(0, token)) { setNotice(''); setPlaying(false); setFrameComplete(true); onSuccess?.(); }
-  }, [frame, mode, playLine, player, prefs.echoPause, resolveLine, scene, showTips, stop]);
+  }, [admit,frame, mode, playLine, player, prefs.echoPause, resolveLine, scene, showTips, stop]);
 
   const playOne = async (line: FormalLine) => {
     logPosition(frameIndex);stop(); const token = player.token; setActiveLine(line.line_id); setNotice(''); setPlaying(true);
+    if(!await admit(token))return;
     const ok = await playLine(line, token);
     if (token !== player.token) return;
     setPlaying(false); if (!ok) setNotice('音频暂时无法播放，请检查课程下载。');
@@ -284,6 +291,7 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   const playWord = async (card: WordCard) => {
     logPosition(frameIndex);const text = card.word_en;
     stop(); const token = player.token; setNotice(''); setActiveLine(''); setPlaying(true);
+    if(!await admit(token))return;
     const match = card.audio_asset;
     let ok = false;
     if (match) { try { const url = await courseResourceUrl(`${packageBase}${match}`); if (token !== player.token) { releaseCourseUrl(url); return; } ok = await player.play(url, token); } catch { /* Fall back to device speech when the local track cannot be read. */ } }
@@ -326,7 +334,7 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
   if (scene.specialty) return <SpecialtyReader scene={scene} backTo={backTo} backState={backState} {...(returnToPrevious ? {returnToPrevious} : {})} wordCards={wordCards} {...(resumeVersion?{resumeVersion}:{})} {...(position?.slot==='specialty'&&resumeOffset>=0&&historyId?{startPage:resumeOffset,historyId}:{})}/>;
 
   if (!frame) return <p role="status">没有可读的场景图片。</p>;
-  const backLabel = origin==='history' ? '返回学习回顾' : origin === 'home' ? '返回首页' : origin === 'learn' ? '返回学习' : origin === 'play' ? '返回玩法' : '返回课程';
+  const backLabel = origin==='history' ? '返回学习回顾' : origin === 'home' ? '返回首页' : origin === 'learn' ? '返回' : origin === 'play' ? '返回玩法' : '返回课程';
   const changeFrame = (value: number) => { stop(); setNotice(''); setActiveLine(''); const next = Math.max(0, Math.min(frames.length - 1, value)); setFrameIndex(next); if (next!==frameIndex)logPosition(next); if (mode !== 'read' && !frames[next]?.parent_select) void playFrame(frames[next]); };
   const canAdvance = !frame.hold_after_audio_ms || frameComplete;
   const parentText = mode === 'parent' ? '由家长引导孩子看图、听句子和回应。图片不会自动翻页，家长可按孩子的节奏切换；可以只看或随时结束。'
@@ -343,10 +351,10 @@ function FormalCourseRuntime({ sceneId, requestedBranch, requestedMode, showTips
       <h1 tabIndex={-1}>{scene.title}</h1>
       <p className="formal-frame-count">第 {frameIndex + 1} / {frames.length} 张</p>
     </header>
-    {mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => {logPosition(frameIndex);void playFrame(frame);}}>
-      <CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`} />
+    {mode === 'read' ? <div className="formal-picture"><CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`} onLoad={e=>diagnosticImageReady(e.currentTarget)}/></div> : <button className="formal-picture" aria-label="按顺序播放当前图片中的语句" onClick={() => {logPosition(frameIndex);void playFrame(frame);}}>
+      <CourseImage src={`${assetBase}${frame.image}`} alt={`${scene.title}，第${frameIndex + 1}张图片`} onLoad={e=>diagnosticImageReady(e.currentTarget)} />
     </button>}
-    {lines.length > 0 && <h2 className="ux-learning-dialogue-title">本页对话</h2>}
+
     <div className="formal-dialogue" role="group" aria-label="当前图片对应的英语语句">
       {lines.map(line => <button key={line.line_id} className={`formal-line ${activeLine === line.line_id ? 'is-active' : ''}`} onClick={() => void playOne(line)} aria-pressed={activeLine === line.line_id}>
         <SpeakerIcon/><span><span lang="en-US">{line.text_en}</span>{mode === 'parent' && line.text_zh && <span className="formal-translation">{line.text_zh}</span>}</span>

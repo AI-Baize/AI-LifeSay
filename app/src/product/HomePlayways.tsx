@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import { useCourseIndex, courseAssetBase } from './formalCourseData';
 import { encryptedCourses } from '../security/courseVault';
-import { ChoicePractice } from './ChoicePractice';
+import { ChoicePracticeDirectory } from './ChoicePractice';
 import { cancelAudio } from '../services/audio';
 import { cancelSpeech } from '../services/tts';
 import { CourseImage } from '../security/CourseImage';
@@ -9,9 +9,9 @@ import { playways } from './playways';
 
 import { OffscreenEntry } from './OffscreenEntry';
 
-import { useEffect,useState,lazy,Suspense } from 'react';
+import { useEffect,useState,Suspense } from 'react';
 const stopOtherPlayback = () => { cancelAudio(); cancelSpeech(); };
-const SceneDirectory=lazy(()=>import('./FormalLearning').then(m=>({default:m.FormalCourseListPage})));
+import { FormalCourseList as SceneDirectory } from './formalRouteEntry';
 import './formal-learning.css';
 
 export function HomePlayways() {
@@ -40,7 +40,7 @@ export function HomePlayways() {
   if (!index.runtime_gate.runtime_enabled) return <section><OffscreenEntry origin={view} search={search}/><p>课程暂未开放。</p></section>;
   const availableWays = playways.filter(way => way.mode !== 'rhyme' || (index.listening_programs ?? []).some(program => program.kind === 'rhyme' && (way.scenes as readonly string[]).includes(program.scene_id)));
   const choice=index.scenes.find(scene=>scene.scene_id==='D14'&&(scene.choice_practice||scene.segmented));
-  const choiceCover=choice?.choice_practice?.options[1]?.image;
+  const choiceCover=choice?.choice_practice?.options[0]?.image??index.event_frames.find(frame=>frame.scene_id==='D14')?.image;
   const book=index.scenes.find(scene=>scene.licensed_level_id==='SP.READALOUD');
   const bookCover=book&&index.event_frames.find(frame=>frame.scene_id===book.scene_id)?.image;
   const hit=(...text:string[])=>!search||text.some(t=>t.toLocaleLowerCase().includes(search));
@@ -70,9 +70,9 @@ export default function PlaywayPage() {
   if (error) return <section><p role="alert">{error}</p>{encryptedCourses && <Link to="/settings/course-access">课程授权与下载</Link>}</section>;
   if (!index) return <p>正在读取玩法…</p>;
   if (playId === 'choice-practice') {
-    const practice = index.scenes.find(scene => scene.scene_id === 'D14')?.choice_practice;
+    const choiceScenes=index.scenes.flatMap(scene=>scene.choice_practice?.options.length?[{id:scene.scene_id,title:scene.scene_id==='D14'?'交通工具':scene.title,practice:scene.choice_practice}]:[]);
     return <section className="ux-learning-way-detail"><Link className="ux-learning-back" to={back} state={validReturn ? {playwayReturn:returnTo} : undefined} onClick={e=>{if(fromHome&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){e.preventDefault();navigate(-1);}}}>{fromHome?'返回首页':'返回玩法'}</Link>
-      <h1>听音选图</h1>{practice ? <ChoicePractice practice={practice} stopParent={stopOtherPlayback}/> : <p role="status">选图练习暂不可用，请检查课程资源。</p>}</section>;
+      {choiceScenes.length ? <ChoicePracticeDirectory scenes={choiceScenes} stopParent={stopOtherPlayback}/> : <><h1>听音选图</h1><p role="status">选图练习暂不可用，请检查课程资源。</p></>}</section>;
   }
   if (!way) return <section><h1>没有找到这个玩法</h1><Link to="/today">返回首页</Link></section>;
   const scenes = index.scenes.filter(s => (way.scenes as readonly string[]).includes(s.scene_id) && (way.mode !== 'rhyme' || (index.listening_programs ?? []).some(program => program.kind === 'rhyme' && program.scene_id === s.scene_id))); 

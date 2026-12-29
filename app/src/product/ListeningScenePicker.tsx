@@ -16,7 +16,7 @@ export function listeningSceneGroups(index: CourseIndex | null, kind: ListeningK
   const groups = new Map<string, FormalScene[]>();
   for (const scene of index?.scenes ?? []) {
     const program = programs.get(scene.scene_id);
-    if (!program) continue;
+    if (!program || /1128.*验收|验收.*1128/u.test(scene.title)) continue;
     const fallbackGroup = scene.licensed_level_id ? `${scene.licensed_level_id}:${scene.category}` : scene.category;
     const namesToHide = [scene.scene_id, scene.category, scene.licensed_level_id, fallbackGroup];
     // Merge identical, authenticated themes across levels, but never conflate

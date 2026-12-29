@@ -1,0 +1,13 @@
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{
+const p=await b.newPage({viewport:{width:390,height:844}});
+p.on('pageerror',e=>{console.log('PAGE_ERROR',e.message);process.exitCode=1});
+await p.route('**/*',r=>{const u=new URL(r.request().url());const f=path.resolve('dist','.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));return f.startsWith(path.resolve('dist')+path.sep)&&fs.existsSync(f)?r.fulfill({path:f}):r.abort()});
+await p.goto('http://localhost/#/today');await p.locator('.ux-kid-home').getByText('儿童模式',{exact:true}).click({timeout:15000});
+await p.getByRole('heading',{name:'准备今天的阅读'}).waitFor();await p.screenshot({path:'../../setup-390.png'});
+await p.getByRole('button',{name:/选择场景.*›/}).click();await p.getByRole('button',{name:/家庭/}).first().click();await p.locator('.kid-option input').nth(1).check();await p.locator('.kid-option input').nth(2).check();await p.screenshot({path:'../../picker-390.png'});
+await p.getByRole('button',{name:'确认选择'}).click();await p.getByRole('button',{name:'开始阅读'}).click();await p.locator('.kid-picture img').waitFor();
+await p.waitForFunction(()=>document.querySelector('.kid-picture img')?.naturalWidth>0);await p.screenshot({path:'../../reader-390.png'});
+for(const width of [320,360,390,430]){await p.setViewportSize({width,height:844});const stats=await p.evaluate(()=>{const dock=document.querySelector('.kid-reader-dock'),nav=document.querySelector('.product-nav');return {width:innerWidth,document:document.documentElement.scrollWidth,controls:dock&&[...dock.querySelectorAll('button')].map(x=>({label:x.textContent,visible:x.getBoundingClientRect().bottom<=innerHeight&&x.getBoundingClientRect().top>=0})),navHidden:getComputedStyle(nav).display==='none',picture:document.querySelector('.kid-picture img').naturalWidth}});console.log(JSON.stringify(stats));if(stats.document>width||!stats.navHidden||stats.controls.some(x=>!x.visible)||!stats.picture)throw Error('LAYOUT_FAIL')}
+await p.setViewportSize({width:390,height:844});const rect=await p.locator('.kid-picture').boundingBox();await p.mouse.move(rect.x+rect.width*.8,rect.y+rect.height*.5);await p.mouse.down();await p.mouse.move(rect.x+rect.width*.2,rect.y+rect.height*.5,{steps:8});await p.mouse.up();await p.getByText(/第 2 \/ 6 张/).waitFor();await p.getByRole('button',{name:'退出',exact:true}).click();await p.getByRole('heading',{name:'准备今天的阅读'}).waitFor();console.log('SAVED',await p.evaluate(()=>JSON.parse(localStorage.getItem('lifesay-kid-reading-v1'))));await p.screenshot({path:'../../resume-390.png'});
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)})

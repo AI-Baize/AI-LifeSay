@@ -1,0 +1,1650 @@
+{
+  "revision": "r16-1214-family-visual-1192-candidate",
+  "lessons": [
+    {
+      "id": "AE03-E0-01",
+      "stage": "E0",
+      "title": "面对面打招呼",
+      "age": "0–5月",
+      "setup": "自然醒且平静时，靠近孩子能舒服看到你的距离。",
+      "action": "轻声一次，等约两拍，回一个微笑。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "另一个熟悉照护者说 Hello，保留原相处地点。",
+      "accepted": "视线、有声音或没有回应都可。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Hello.",
+          "zh": "你好。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-01.mp3",
+      "word": {
+        "en": "Hello.",
+        "zh": "你好。",
+        "action": "面对面，在孩子平静时说一次。",
+        "image": "images/activity-word/AE03-E0-01.webp",
+        "audio": "audio/words/AE03-E0-01.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-01.webp"
+    },
+    {
+      "id": "AE03-E0-02",
+      "stage": "E0",
+      "title": "我在这里",
+      "age": "0–5月",
+      "setup": "成人已抱稳或坐近，回应孩子已有的声音。",
+      "action": "先照护需求，再在平静时使用；哭闹时先安抚，不继续练习。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "由抱稳时改在平静的穿衣前说 I’m here.。",
+      "accepted": "身体放松、轻声回应或转开。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "I’m here.",
+          "zh": "我在这里。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-02.mp3",
+      "word": {
+        "en": "I’m here.",
+        "zh": "我在这里。",
+        "action": "靠近，让孩子知道你在；不等待转头才照护。",
+        "image": "images/activity-word/AE03-E0-02.webp",
+        "audio": "audio/words/AE03-E0-02.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-02.webp"
+    },
+    {
+      "id": "AE03-E0-03",
+      "stage": "E0",
+      "title": "穿衣前的邀请",
+      "age": "0–5月",
+      "setup": "照护者准备更换衣物，孩子当下安稳。",
+      "action": "轻声告诉孩子接下来做什么；按需要完成照护，不等答案。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "把上衣换成外套，保留穿衣前的 Ready?。",
+      "accepted": "停顿、伸手或安静。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Ready?",
+          "zh": "准备好了吗？"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-03.mp3",
+      "word": {
+        "en": "Ready?",
+        "zh": "准备好了吗？",
+        "action": "穿衣前轻声预告；停顿用于观察，不把静默当同意。",
+        "image": "images/activity-word/AE03-E0-03.webp",
+        "audio": "audio/words/AE03-E0-03.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-03.webp"
+    },
+    {
+      "id": "AE03-E0-04",
+      "stage": "E0",
+      "title": "说出袜子",
+      "age": "0–5月",
+      "setup": "换衣时成人手持一双干净袜子。",
+      "action": "举在自己身边，说一次便收起；无需触碰。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换另一双熟悉袜子说 Socks.。",
+      "accepted": "看、听或把视线移开。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Socks.",
+          "zh": "袜子。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-04.mp3",
+      "word": {
+        "en": "Socks",
+        "zh": "袜子",
+        "action": "用实际要穿的袜子说一次，不遮住脸。",
+        "image": "images/activity-word/AE03-E0-04.webp",
+        "audio": "audio/words/AE03-E0-04.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-04.webp"
+    },
+    {
+      "id": "AE03-E0-05",
+      "stage": "E0",
+      "title": "清醒时道晚安",
+      "age": "0–5月",
+      "setup": "睡前常规中，仍清醒且由成人陪同。",
+      "action": "成人轻声说完就停止；睡眠区域不放卡片、玩偶或设备。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换另一位熟悉照护者说 Good night.，不改变睡眠安排。",
+      "accepted": "安静、轻声或闭眼。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Good night.",
+          "zh": "晚安。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-05.mp3",
+      "word": {
+        "en": "Good night.",
+        "zh": "晚安。",
+        "action": "清醒、安静时成人面对面说，不随睡眠反复播放。",
+        "image": "images/activity-word/AE03-E0-05.webp",
+        "audio": "audio/words/AE03-E0-05.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-05.webp"
+    },
+    {
+      "id": "AE03-E0-06",
+      "stage": "E0",
+      "title": "跟着孩子的声音",
+      "age": "0–5月",
+      "setup": "孩子自然发声，成人先听。",
+      "action": "先模仿一次自然声音，留空，再按孩子的兴趣决定是否说词。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "从客厅换到其他安静位置继续回应声音。",
+      "accepted": "发声、笑、身体动作或沉默。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Hello.",
+          "zh": "你好。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E0-06.mp3",
+      "word": {
+        "en": "Hello.",
+        "zh": "你好。",
+        "action": "接住孩子的自然声音，再说一句；无回应也结束。",
+        "image": "images/activity-word/AE03-E0-06.webp",
+        "audio": "audio/words/AE03-E0-06.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E0-06.webp"
+    },
+    {
+      "id": "AE03X-01",
+      "stage": "E0",
+      "title": "熟悉的称呼，开启一回合",
+      "age": "0–5月",
+      "setup": "孩子清醒平静、成人靠近，不隔空反复叫名。",
+      "action": "家长可在 Hi 前自然加熟悉称呼。孩子发声时才接第二句；不要求转头或注视。",
+      "first": "家长可在 Hi 前自然加熟悉称呼。孩子发声时才接第二句；不要求转头或注视。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "第二次换在床外换衣前使用同样称呼，只换地点。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Hi!",
+          "zh": "嗨！"
+        },
+        {
+          "en": "I hear you.",
+          "zh": "我听见啦。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-01.mp3",
+      "word": {
+        "en": "I hear you.",
+        "zh": "我听见你啦。",
+        "action": "先跟随熟悉的称呼和孩子声音，原课图示供家长看。",
+        "image": "images/activity-word/AE03X-01.webp",
+        "audio": "audio/words/AE03X-01.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03X-01.webp"
+    },
+    {
+      "id": "AE03X-02",
+      "stage": "E0",
+      "title": "抱起前先预告",
+      "age": "0–5月",
+      "setup": "在必要照护之前，成人已可安全托抱。",
+      "action": "较长句只是成人支持语，只用第一句也行。优先用家长最熟悉的语言。",
+      "first": "较长句只是成人支持语，只用第一句也行。优先用家长最熟悉的语言。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "下次由另一位熟悉照护者在同一地点说同一句。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "I’m going to pick you up.",
+          "zh": "我要抱你起来了。"
+        },
+        {
+          "en": "Up we go.",
+          "zh": "抱起来啦。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-02.mp3",
+      "word": {
+        "en": "I’m going to pick you up.",
+        "zh": "我要抱你起来了。",
+        "action": "成人自然照护前先预告，不把僵住当愿意。",
+        "image": "images/activity-word/AE03X-02.webp",
+        "audio": "audio/words/AE03X-02.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03X-02.webp"
+    },
+    {
+      "id": "AE03-E1-01",
+      "stage": "E1",
+      "title": "看挥手道别",
+      "age": "6–11月",
+      "setup": "现实中熟悉成人准备短暂离开。",
+      "action": "成人示范一次就自然告别，避免反复要求挥手。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "另一熟人离开时用同样 Bye-bye.。",
+      "accepted": "看、挥手或无回应。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Bye-bye.",
+          "zh": "再见。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-01.mp3",
+      "word": {
+        "en": "Bye-bye.",
+        "zh": "再见。",
+        "action": "日常离开时自己挥手，不握着孩子的手强制挥动。",
+        "image": "images/activity-word/AE03-E1-01.webp",
+        "audio": "audio/words/AE03-E1-01.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-01.webp"
+    },
+    {
+      "id": "AE03-E1-02",
+      "stage": "E1",
+      "title": "一起注意杯子",
+      "age": "6–11月",
+      "setup": "成人在安全用餐位置指向空的、完好不易碎杯。",
+      "action": "先跟随孩子看什么；知道孩子想碰时由成人管理杯子。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "用另一只安全空杯说同样 There’s the cup.。",
+      "accepted": "视线移向实物、伸手或不回应。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "There’s the cup.",
+          "zh": "杯子在那儿。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-02.mp3",
+      "word": {
+        "en": "Cup",
+        "zh": "杯子",
+        "action": "成人握稳完好的空杯，顺着视线说。",
+        "image": "images/activity-word/AE03-E1-02.webp",
+        "audio": "audio/words/AE03-E1-02.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-02.webp"
+    },
+    {
+      "id": "AE03-E1-03",
+      "stage": "E1",
+      "title": "一起看布球滚来",
+      "age": "6–11月",
+      "setup": "在成人看护下，把完整大布球轻推一小段。",
+      "action": "一次慢滚，停住等待孩子兴趣；不用任何小球。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "同一大布球在另一块安全地垫滚很短距离。",
+      "accepted": "追视或转向球，也可不参与。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Here comes the ball.",
+          "zh": "球滚过来了。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-03.mp3",
+      "word": {
+        "en": "Ball",
+        "zh": "球",
+        "action": "成人使用整只大布球，顺着孩子注视方向慢慢滚。",
+        "image": "images/activity-word/AE03-E1-03.webp",
+        "audio": "audio/words/AE03-E1-03.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-03.webp"
+    },
+    {
+      "id": "AE03-E1-04",
+      "stage": "E1",
+      "title": "看玩具进出",
+      "age": "6–11月",
+      "setup": "成人用开口大、轻、稳、无夹点的盒篮和完整大软玩具。",
+      "action": "成人演示；若负荷大只做 In；盒篮不做攀爬道具。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换另一个适龄软玩具放进同一开口盒，说 In 或 Out。",
+      "accepted": "两次动作间看、发声或不参与。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "In!",
+          "zh": "进去了！"
+        },
+        {
+          "en": "Out!",
+          "zh": "出来了！"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-04.mp3",
+      "word": {
+        "en": "In. Out.",
+        "zh": "进去。出来。",
+        "action": "分别在大玩具进入和拿出时说；一次只做一步。",
+        "image": "images/activity-word/AE03-E1-04.webp",
+        "audio": "audio/words/AE03-E1-04.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-04.webp"
+    },
+    {
+      "id": "AE03-E1-05",
+      "stage": "E1",
+      "title": "从大叠叠杯里找出",
+      "age": "6–11月",
+      "setup": "大叠叠杯必须完整、可安全持握，由成人管控。",
+      "action": "只揭开一次；孩子不感兴趣就不反复隐藏。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换颜色易区分的大安全叠杯，保留 Here it is.。",
+      "accepted": "注视、伸手或发声。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Here it is.",
+          "zh": "找到了。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-05.mp3",
+      "word": {
+        "en": "Here it is.",
+        "zh": "在这里。",
+        "action": "成人拿出安全的大叠叠杯；不把小物体交给孩子。",
+        "image": "images/activity-word/AE03-E1-05.webp",
+        "audio": "audio/words/AE03-E1-05.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-05.webp"
+    },
+    {
+      "id": "AE03-E1-06",
+      "stage": "E1",
+      "title": "翻书找到一只狗",
+      "age": "6–11月",
+      "setup": "成人持完好硬页书，跟随孩子注意点。",
+      "action": "孩子翻到哪里就看哪里；不以找对才翻页。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "另一页熟悉狗的图片，同样 Look, a dog.。",
+      "accepted": "看图、摸页或抢先翻页。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Look, a dog.",
+          "zh": "看，一只狗。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E1-06.mp3",
+      "word": {
+        "en": "Dog",
+        "zh": "狗",
+        "action": "用牢固纸板书上一只狗；只看不答也可以。",
+        "image": "images/activity-word/AE03-E1-06.webp",
+        "audio": "audio/words/AE03-E1-06.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03-E1-06.webp"
+    },
+    {
+      "id": "AE03X-03",
+      "stage": "E1",
+      "title": "轻拍两下，留一个回合",
+      "age": "6–11月",
+      "setup": "孩子平静时，成人轻拍自己的手掌。",
+      "action": "看孩子有没有兴趣，有动作可回一个动作；没有就结束，不要求节奏正确。",
+      "first": "看孩子有没有兴趣，有动作可回一个动作；没有就结束，不要求节奏正确。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "下一次同人同句把轻拍对象换成软桌垫。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Tap, tap.",
+          "zh": "轻拍两下。"
+        },
+        {
+          "en": "Your turn.",
+          "zh": "轮到你啦。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-03.mp3",
+      "word": {
+        "en": "Tap, tap.",
+        "zh": "轻拍两下。",
+        "action": "成人轻拍安全平面，静一静等待；不要求复制节拍。",
+        "image": "images/activity-word/AE03X-03.webp",
+        "audio": "audio/words/AE03X-03.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03X-03.webp"
+    },
+    {
+      "id": "AE03X-04",
+      "stage": "E1",
+      "title": "声音有点多，调小一点",
+      "age": "6–11月",
+      "setup": "只有本来就有可控环境声且儿童似有不适时采用。",
+      "action": "先关小或远离声音，再可选说一句；捂耳、转开和离开都应得到响应。",
+      "first": "先关小或远离声音，再可选说一句；捂耳、转开和离开都应得到响应。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "同场另一次改一个可控声源，不能为了复现故意制造大声。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "adult-rehearsal-only",
+      "lines": [
+        {
+          "en": "Quiet now.",
+          "zh": "现在安静一些了。"
+        },
+        {
+          "en": "I’ll turn it down.",
+          "zh": "我把声音调小。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-04.mp3",
+      "word": {
+        "en": "I’ll turn it down.",
+        "zh": "我把声音调小。",
+        "action": "用真实环境声顺势做；不先制造噪音。",
+        "image": "images/activity-word/AE03X-04.webp",
+        "audio": "audio/words/AE03X-04.mp3",
+        "playMode": "adult-rehearsal-only"
+      },
+      "image": "images/activity-main/AE03X-04.webp"
+    },
+    {
+      "id": "AE03-E2-01",
+      "stage": "E2",
+      "title": "把杯子给我",
+      "age": "12–17月",
+      "setup": "与孩子同坐，拿已熟悉的空杯。",
+      "action": "成人先伸手示范；如果孩子不愿递，成人说给自己听即可。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "用另一只不易碎空杯，保留递杯动作。",
+      "accepted": "递杯、指出杯子、母语或回避。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Give me the cup.",
+          "zh": "把杯子递给我。"
+        },
+        {
+          "en": "Here you go.",
+          "zh": "给你。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-01.mp3",
+      "word": {
+        "en": "Here you go.",
+        "zh": "给你。",
+        "action": "真实递空杯时说；孩子需要杯子时先给。",
+        "image": "images/activity-word/AE03-E2-01.webp",
+        "audio": "audio/words/AE03-E2-01.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-01.webp"
+    },
+    {
+      "id": "AE03-E2-02",
+      "stage": "E2",
+      "title": "洗手伸出小手",
+      "age": "12–17月",
+      "setup": "原本要洗手时，成人确保安全并扶稳。",
+      "action": "用真实步骤与熟悉语配合；水温由成人管理，药品／清洁剂不入手。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "第二次发生需要洗手时，保留两条短语及成人管理。",
+      "accepted": "伸手、身体朝向水池或仅接受照护。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Hands, please.",
+          "zh": "请把手伸过来。"
+        },
+        {
+          "en": "All done.",
+          "zh": "洗好啦。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-02.mp3",
+      "word": {
+        "en": "Hands, please.",
+        "zh": "请伸出小手。",
+        "action": "真洗手时说；不用开口才能得到帮助。",
+        "image": "images/activity-word/AE03-E2-02.webp",
+        "audio": "audio/words/AE03-E2-02.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-02.webp"
+    },
+    {
+      "id": "AE03-E2-03",
+      "stage": "E2",
+      "title": "穿鞋的时候",
+      "age": "12–17月",
+      "setup": "坐稳后，成人拿熟悉的鞋开始穿鞋。",
+      "action": "只跟随一个动作；先保证平衡与舒适。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换另一位熟悉照护者在同一地点协助穿鞋。",
+      "accepted": "伸脚、看鞋或用母语回应。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Shoes on.",
+          "zh": "穿上鞋。"
+        },
+        {
+          "en": "All done.",
+          "zh": "穿好啦。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-03.mp3",
+      "word": {
+        "en": "Shoes on.",
+        "zh": "穿上鞋。",
+        "action": "坐稳后实际穿鞋，先把鞋放在孩子看得到的位置。",
+        "image": "images/activity-word/AE03-E2-03.webp",
+        "audio": "audio/words/AE03-E2-03.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-03.webp"
+    },
+    {
+      "id": "AE03-E2-04",
+      "stage": "E2",
+      "title": "布球回篮子",
+      "age": "12–17月",
+      "setup": "成人在地上摆稳开放软篮和一个大布球。",
+      "action": "先演示一次，别把动作做不做解释成是否听懂。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "把篮子移至另一处安全地垫，保留同一球和地点词。",
+      "accepted": "观察、递球或协助放入。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Ball in the basket.",
+          "zh": "把球放进篮子。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-04.mp3",
+      "word": {
+        "en": "In the basket.",
+        "zh": "放进篮子里。",
+        "action": "成人管理稳固的敞口篮，布球进去时说。",
+        "image": "images/activity-word/AE03-E2-04.webp",
+        "audio": "audio/words/AE03-E2-04.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-04.webp"
+    },
+    {
+      "id": "AE03-E2-05",
+      "stage": "E2",
+      "title": "轻拍大软熊",
+      "age": "12–17月",
+      "setup": "成人持没有散小件、适龄的大软熊。",
+      "action": "成人轻拍一次，孩子不愿就停，不抓手帮完成。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "另一个完整大软熊，仍做轻拍，不拍身体。",
+      "accepted": "拍一下、看、摇头或改做别的。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Pat the bear.",
+          "zh": "轻轻拍拍小熊。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-05.mp3",
+      "word": {
+        "en": "Pat the bear.",
+        "zh": "轻拍小熊。",
+        "action": "用无可脱落部件的大软熊；可只看不碰。",
+        "image": "images/activity-word/AE03-E2-05.webp",
+        "audio": "audio/words/AE03-E2-05.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-05.webp"
+    },
+    {
+      "id": "AE03-E2-06",
+      "stage": "E2",
+      "title": "窗内看下雨",
+      "age": "12–17月",
+      "setup": "下雨时与孩子从室内安全处观察窗外。",
+      "action": "站在地面且离窗安全距离，不开窗，不让儿童攀爬。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "下一场真的下雨时看安全窗外，不人为制造雨。",
+      "accepted": "看雨、听雨，指向窗外或说熟悉语言。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Look, rain!",
+          "zh": "看，下雨啦！"
+        },
+        {
+          "en": "It’s raining.",
+          "zh": "正在下雨。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E2-06.mp3",
+      "word": {
+        "en": "Rain",
+        "zh": "雨",
+        "action": "在关好的窗内一起听或看雨，不靠近窗台。",
+        "image": "images/activity-word/AE03-E2-06.webp",
+        "audio": "audio/words/AE03-E2-06.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E2-06.webp"
+    },
+    {
+      "id": "AE03X-05",
+      "stage": "E2",
+      "title": "软软的，摸不摸由你",
+      "age": "12–17月",
+      "setup": "成人摸自己手里的完整大手巾，孩子离手巾有合适距离。",
+      "action": "只邀请一次；推开或没兴趣就收起，用熟悉语言承接。",
+      "first": "只邀请一次；推开或没兴趣就收起，用熟悉语言承接。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "另一天换成人自己的整洁袖口，只换材料。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Soft.",
+          "zh": "软软的。"
+        },
+        {
+          "en": "Want to touch?",
+          "zh": "想摸一下吗？"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-05.mp3",
+      "word": {
+        "en": "Soft",
+        "zh": "软软的",
+        "action": "给大块干净软布或软玩偶，触摸完全自愿。",
+        "image": "images/activity-word/AE03X-05.webp",
+        "audio": "audio/words/AE03X-05.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-05.webp"
+    },
+    {
+      "id": "AE03X-06",
+      "stage": "E2",
+      "title": "稍等一下，真实回应",
+      "age": "12–17月",
+      "setup": "只有成人确实能马上回应的非紧迫活动中才用。",
+      "action": "成人短暂停顿后兑现回应。孩子不等，仍然先接住实际需要。",
+      "first": "成人短暂停顿后兑现回应。孩子不等，仍然先接住实际需要。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "下一次在另一个非紧迫小游戏中说同一句，只换场景。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "One moment.",
+          "zh": "稍等一下。"
+        },
+        {
+          "en": "I’m ready now.",
+          "zh": "我现在好了。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-06.mp3",
+      "word": {
+        "en": "One moment.",
+        "zh": "稍等一下。",
+        "action": "仅在真实、轻松的短等待中用；不拖延照护。",
+        "image": "images/activity-word/AE03X-06.webp",
+        "audio": "audio/words/AE03X-06.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-06.webp"
+    },
+    {
+      "id": "AE03-E3-01",
+      "stage": "E3",
+      "title": "选择一个玩具",
+      "age": "18–23月",
+      "setup": "在地垫上展示两个真实可给的大玩具。",
+      "action": "等约三秒；真递给孩子所选；不选就收起问题。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "只把大熊换成另一本真实可以给的书，仍给两项可选。",
+      "accepted": "指、拿、看向其中之一，母语或拒绝。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Ball or bear?",
+          "zh": "球还是小熊？"
+        },
+        {
+          "en": "The ball. Here you go.",
+          "zh": "是球，给你。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-01.mp3",
+      "word": {
+        "en": "Ball or bear?",
+        "zh": "球，还是小熊？",
+        "action": "出示两个都可立即得到的大物件，也可都不选。",
+        "image": "images/activity-word/AE03-E3-01.webp",
+        "audio": "audio/words/AE03-E3-01.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-01.webp"
+    },
+    {
+      "id": "AE03-E3-02",
+      "stage": "E3",
+      "title": "可以说不要",
+      "age": "18–23月",
+      "setup": "日常互动刚自然结束，提出可拒绝的再玩一次。",
+      "action": "有拒绝信号立即停；不拿走需要的照护或饮水作交换。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "滚球后改为翻书后，用同样 Want more?，尊重拒绝。",
+      "accepted": "推开、摇头、暂停、母语或短词。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Want more?",
+          "zh": "还想继续吗？"
+        },
+        {
+          "en": "No, thanks.",
+          "zh": "不用了，谢谢。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-02.mp3",
+      "word": {
+        "en": "No, thanks.",
+        "zh": "不用了，谢谢。",
+        "action": "成人示范拒绝；孩子摇头或用家庭语言也立即接受。",
+        "image": "images/activity-word/AE03-E3-02.webp",
+        "audio": "audio/words/AE03-E3-02.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-02.webp"
+    },
+    {
+      "id": "AE03-E3-03",
+      "stage": "E3",
+      "title": "共读要不要再一页",
+      "age": "18–23月",
+      "setup": "翻到孩子喜欢的一页，成人停下来给选择。",
+      "action": "只在有兴趣时继续；也可以选择结束。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "同一个家长换一本安全硬页书，同时不增加新问句。",
+      "accepted": "主动翻页、指书、说再来或结束。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "One more page?",
+          "zh": "再看一页吗？"
+        },
+        {
+          "en": "More, please.",
+          "zh": "还想看，谢谢。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-03.mp3",
+      "word": {
+        "en": "One more page?",
+        "zh": "再看一页吗？",
+        "action": "书停在当前页；由孩子决定是否继续。",
+        "image": "images/activity-word/AE03-E3-03.webp",
+        "audio": "audio/words/AE03-E3-03.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-03.webp"
+    },
+    {
+      "id": "AE03-E3-04",
+      "stage": "E3",
+      "title": "在需要时求助",
+      "age": "18–23月",
+      "setup": "孩子在日常活动出现真实、无风险的困难。",
+      "action": "先帮助或问需要什么，再示范；不故意制造困难。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "在另一件真实安全的小困难中作同样的求助支持。",
+      "accepted": "示意、把物品递给成人、母语、沉默。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Help, please.",
+          "zh": "请帮帮我。"
+        },
+        {
+          "en": "I can help.",
+          "zh": "我可以帮你。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-04.mp3",
+      "word": {
+        "en": "Help, please.",
+        "zh": "请帮帮我。",
+        "action": "演示一次即可；孩子有真实需要时先帮助。",
+        "image": "images/activity-word/AE03-E3-04.webp",
+        "audio": "audio/words/AE03-E3-04.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-04.webp"
+    },
+    {
+      "id": "AE03-E3-05",
+      "stage": "E3",
+      "title": "轮流滚一个球",
+      "age": "18–23月",
+      "setup": "和熟悉成人对坐，使用完整大布球。",
+      "action": "成人慢速示范两个轮次，不强求分享。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "熟悉家长换另一个熟悉照护者，仍使用同一只大布球。",
+      "accepted": "参与滚动、旁观、愿意自己玩。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "My turn.",
+          "zh": "轮到我。"
+        },
+        {
+          "en": "Your turn.",
+          "zh": "轮到你。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-05.mp3",
+      "word": {
+        "en": "My turn. Your turn.",
+        "zh": "轮到我。轮到你。",
+        "action": "大布球在地面来回；想退出时无需等下一轮。",
+        "image": "images/activity-word/AE03-E3-05.webp",
+        "audio": "audio/words/AE03-E3-05.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-05.webp"
+    },
+    {
+      "id": "AE03-E3-06",
+      "stage": "E3",
+      "title": "帽子戴好再出门",
+      "age": "18–23月",
+      "setup": "真实出门前，成人提供合适的帽子。",
+      "action": "先处理着装真实需求，口语只跟随生活，不作为放行条件。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "在另一趟自然出门时使用同一句，不为课程另安排外出。",
+      "accepted": "看、伸手、自己摆弄帽子，或拒绝。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Hat on.",
+          "zh": "戴上帽子。"
+        },
+        {
+          "en": "Let’s go.",
+          "zh": "我们走吧。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E3-06.mp3",
+      "word": {
+        "en": "Hat on.",
+        "zh": "戴好帽子。",
+        "action": "实际出门前在安全处拿帽子；无兴趣可不练。",
+        "image": "images/activity-word/AE03-E3-06.webp",
+        "audio": "audio/words/AE03-E3-06.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E3-06.webp"
+    },
+    {
+      "id": "AE03X-07",
+      "stage": "E3",
+      "title": "谢谢，不用这件",
+      "age": "18–23月",
+      "setup": "用玩偶递出一个真实可拒绝的大玩具或绘本。",
+      "action": "成人可代述拒绝，只要摇头、推开或放弃，就接受拒绝。",
+      "first": "成人可代述拒绝，只要摇头、推开或放弃，就接受拒绝。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "换另一样非必要的玩具，家长仍用同一句承接。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "No, thank you.",
+          "zh": "不用了，谢谢。"
+        },
+        {
+          "en": "Okay.",
+          "zh": "好的。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-07.mp3",
+      "word": {
+        "en": "No, thank you.",
+        "zh": "不用了，谢谢。",
+        "action": "拒绝的是可选物；没有表示同意时可以停止。",
+        "image": "images/activity-word/AE03X-07.webp",
+        "audio": "audio/words/AE03X-07.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-07.webp"
+    },
+    {
+      "id": "AE03X-08",
+      "stage": "E3",
+      "title": "我想自己试试看",
+      "age": "18–23月",
+      "setup": "安全的低难度活动中，如把一只完整大布球放进开口篮。",
+      "action": "孩子可先尝试，也可立即要帮助；成人可代述，不把答案限定在英文。",
+      "first": "孩子可先尝试，也可立即要帮助；成人可代述，不把答案限定在英文。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "换成成人陪同翻硬页书，只换动作物，不加难度。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Do you want help?",
+          "zh": "想要我帮忙吗？"
+        },
+        {
+          "en": "I want to try.",
+          "zh": "我想自己试试。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-08.mp3",
+      "word": {
+        "en": "I want to try.",
+        "zh": "我想试试。",
+        "action": "有意愿时留尝试空间，成人始终在旁。",
+        "image": "images/activity-word/AE03X-08.webp",
+        "audio": "audio/words/AE03X-08.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-08.webp"
+    },
+    {
+      "id": "AE03-E4-01",
+      "stage": "E4",
+      "title": "出门两件事",
+      "age": "24–35月",
+      "setup": "出门前在坐稳位置备好鞋和帽子。",
+      "action": "先一项；另一日孩子想继续才说第二项。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换另一双常用鞋，帽子与两步顺序保持不变。",
+      "accepted": "完成一步、指第二件或用母语说顺序。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Shoes on.",
+          "zh": "穿上鞋。"
+        },
+        {
+          "en": "Then the hat.",
+          "zh": "然后戴帽子。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-01.mp3",
+      "word": {
+        "en": "Then the hat.",
+        "zh": "然后戴帽子。",
+        "action": "鞋子完成后才说下一步；不一次连续发指令。",
+        "image": "images/activity-word/AE03-E4-01.webp",
+        "audio": "audio/words/AE03-E4-01.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-01.webp"
+    },
+    {
+      "id": "AE03-E4-02",
+      "stage": "E4",
+      "title": "洗手的顺序",
+      "age": "24–35月",
+      "setup": "成人陪洗双手，借正常步骤说先皂后冲。",
+      "action": "话语只提示顺序，不替代正确洗手过程，水温由成人负责。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "改在同样安全的另一处洗手池，只变地点。",
+      "accepted": "看皂、伸手、模仿动作或指一张图。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Soap first.",
+          "zh": "先用皂。"
+        },
+        {
+          "en": "Then rinse.",
+          "zh": "然后冲洗。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-02.mp3",
+      "word": {
+        "en": "Then rinse.",
+        "zh": "然后冲洗。",
+        "action": "实际洗手时承接前一步，成人协助；不等英语才冲水。",
+        "image": "images/activity-word/AE03-E4-02.webp",
+        "audio": "audio/words/AE03-E4-02.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-02.webp"
+    },
+    {
+      "id": "AE03-E4-03",
+      "stage": "E4",
+      "title": "先收球再合上",
+      "age": "24–35月",
+      "setup": "干净大布球和安全无夹点的软篮盖由成人管理。",
+      "action": "盖子由成人控制；没有安全盖时改为放一块大布。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换成另一只适龄大布球；盖仍由成人管理。",
+      "accepted": "按任一步尝试、看提示、选择只做第一步。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Put the ball in the basket.",
+          "zh": "把球放进篮子。"
+        },
+        {
+          "en": "Then close it.",
+          "zh": "然后把盖盖上。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-03.mp3",
+      "word": {
+        "en": "Then close it.",
+        "zh": "然后合上。",
+        "action": "成人操作轻便无夹手风险的盒盖，孩子可只放球。",
+        "image": "images/activity-word/AE03-E4-03.webp",
+        "audio": "audio/words/AE03-E4-03.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-03.webp"
+    },
+    {
+      "id": "AE03-E4-04",
+      "stage": "E4",
+      "title": "小熊假装困了",
+      "age": "24–35月",
+      "setup": "白天清醒且有照护者陪同的假扮游戏。",
+      "action": "成人顺着孩子的假扮；玩偶不带入婴儿睡眠空间。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换完整大玩偶，仍仅清醒假扮，不放进睡眠空间。",
+      "accepted": "安放小熊、发声、选其他结尾或看着。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Bear is tired.",
+          "zh": "小熊累了。"
+        },
+        {
+          "en": "Good night, Bear.",
+          "zh": "小熊晚安。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-04.mp3",
+      "word": {
+        "en": "Good night, Bear.",
+        "zh": "晚安，小熊。",
+        "action": "用玩偶假扮，不当作孩子的睡眠指令。",
+        "image": "images/activity-word/AE03-E4-04.webp",
+        "audio": "audio/words/AE03-E4-04.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-04.webp"
+    },
+    {
+      "id": "AE03-E4-05",
+      "stage": "E4",
+      "title": "共读找一只狗",
+      "age": "24–35月",
+      "setup": "共看孩子选的硬页书或安全照片。",
+      "action": "连问最多一次；不会就给指向，记共读参与不记独立识字。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "另一本书中找一只明显的狗，只换书。",
+      "accepted": "指图、用母语回答、说话或直接翻页。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Where’s the dog?",
+          "zh": "小狗在哪里？"
+        },
+        {
+          "en": "There it is.",
+          "zh": "它在这儿。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-05.mp3",
+      "word": {
+        "en": "Where’s the dog?",
+        "zh": "小狗在哪里？",
+        "action": "成人翻到熟悉一页，指出或不回答都可以。",
+        "image": "images/activity-word/AE03-E4-05.webp",
+        "audio": "audio/words/AE03-E4-05.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-05.webp"
+    },
+    {
+      "id": "AE03-E4-06",
+      "stage": "E4",
+      "title": "我要继续或结束",
+      "age": "24–35月",
+      "setup": "游戏或共读已做过一小轮，成人给真实选择。",
+      "action": "无反应或退出信号就先停；尊重所有可行答案。",
+      "first": "成人在自然情境中说一句，孩子接受/拒绝皆可。",
+      "revisit": "另一次自然机会保留同样的照护者、句式和材料；孩子有意愿才减少一种提示。",
+      "transfer": "换为一次熟悉拼图后的暂停，沿用继续或结束的意图。",
+      "accepted": "摇头、把书合上、用母语或简短英语表达。",
+      "stop": "转头、推开、哭闹、烦躁、不舒服或无兴趣即停；先照护，再决定是否另一次试。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "One more page, or all done?",
+          "zh": "再看一页，还是结束？"
+        },
+        {
+          "en": "All done, please.",
+          "zh": "先到这里吧。"
+        }
+      ],
+      "audio": "audio/lessons/AE03-E4-06.mp3",
+      "word": {
+        "en": "All done, please.",
+        "zh": "到这里吧。",
+        "action": "若孩子停下、合书或说结束，就真的结束。",
+        "image": "images/activity-word/AE03-E4-06.webp",
+        "audio": "audio/words/AE03-E4-06.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03-E4-06.webp"
+    },
+    {
+      "id": "AE03X-09",
+      "stage": "E4",
+      "title": "先问再抱，挥手也可以",
+      "age": "24–35月",
+      "setup": "用两个完整大玩偶演示；孩子可只看，不与孩子演身体接触示范。",
+      "action": "前两条是核心，第3条是成人承接；实际见人时可以拒绝接触或不做替代动作。",
+      "first": "前两条是核心，第3条是成人承接；实际见人时可以拒绝接触或不做替代动作。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "下次在熟人道别前用真实的挥手选项复现，只换场合。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Can I hug you?",
+          "zh": "我可以抱抱你吗？"
+        },
+        {
+          "en": "No hug. A wave, please.",
+          "zh": "不抱抱，挥挥手就好。"
+        },
+        {
+          "en": "Okay, I’ll wave.",
+          "zh": "好，我挥挥手。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-09.mp3",
+      "word": {
+        "en": "A wave, please.",
+        "zh": "挥挥手吧。",
+        "action": "可挥手、不拥抱或什么也不做，尊重选择。",
+        "image": "images/activity-word/AE03X-09.webp",
+        "audio": "audio/words/AE03X-09.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-09.webp"
+    },
+    {
+      "id": "AE03X-10",
+      "stage": "E4",
+      "title": "没听清，可以指给我",
+      "age": "24–35月",
+      "setup": "用两本可选的书和玩偶，示范一次没听清后如何回到选择。",
+      "action": "孩子也能直接指书，成人接住指向；最后一句为承接，不要要求复述。",
+      "first": "孩子也能直接指书，成人接住指向；最后一句为承接，不要要求复述。",
+      "revisit": "同一自然生活机会中用同样的核心句；先等待，不追加新任务。",
+      "transfer": "换两件完整大玩具，成人仍只澄清一次，指认后回到选择。",
+      "accepted": "目光、动作、声音、母语、不想参加或无回应皆可；不评分。",
+      "stop": "拒绝、转开、不适或没兴趣即停止，不以开口作为需要或照护条件。",
+      "playMode": "caregiver-short-once",
+      "lines": [
+        {
+          "en": "Can you say it again?",
+          "zh": "你能再说一遍吗？"
+        },
+        {
+          "en": "This one?",
+          "zh": "是这个吗？"
+        },
+        {
+          "en": "Thanks. I see what you mean.",
+          "zh": "谢谢，我明白你的意思了。"
+        }
+      ],
+      "audio": "audio/lessons/AE03X-10.mp3",
+      "word": {
+        "en": "This one?",
+        "zh": "是这个吗？",
+        "action": "用孩子的真实指向确认，不假装听不见求助。",
+        "image": "images/activity-word/AE03X-10.webp",
+        "audio": "audio/words/AE03X-10.mp3",
+        "playMode": "caregiver-short-once"
+      },
+      "image": "images/activity-main/AE03X-10.webp"
+    }
+  ],
+  "music": [
+    {
+      "id": "AE03-MUS-E0-01",
+      "stage": "E0",
+      "title": "你好，我在这儿",
+      "how": "成人先听熟后关掉设备。等宝宝清醒又平静时，面对面轻声哼唱一行；唱完停一下，留给宝宝视线、表情或声音的一轮。如果宝宝看开、烦躁或困倦，立刻停并照常照护。",
+      "lyricsEn": [
+        "Hel-lo, hel-lo.",
+        "I am right here."
+      ],
+      "lyricsZh": [
+        "你好，你好。",
+        "我就在这儿。"
+      ],
+      "audio": "audio/r15-music/AE03-MUS-E0-01.mp3",
+      "playMode": "adult-rehearsal-only",
+      "image": "images/r15-music/AE03-MUS-E0-01.webp"
+    },
+    {
+      "id": "AE03-MUS-E1-01",
+      "stage": "E1",
+      "title": "挥挥手，拜拜",
+      "how": "成人先听熟。日常真要道别时，成人唱一行、自己挥手，再停一下。宝宝看着就好，不牵手做动作；不需要“再见”的时候不刻意反复演。",
+      "lyricsEn": [
+        "Wave your hand.",
+        "Bye-bye, friend."
+      ],
+      "lyricsZh": [
+        "挥挥手。",
+        "再见，朋友。"
+      ],
+      "audio": "audio/r15-music/AE03-MUS-E1-01.mp3",
+      "playMode": "adult-rehearsal-only",
+      "image": "images/r15-music/AE03-MUS-E1-01.webp"
+    },
+    {
+      "id": "AE03-MUS-E2-01",
+      "stage": "E2",
+      "title": "球回篮子里",
+      "how": "成人用完好大布球和敞口稳定篮子，唱第一行时示范只放球一次；第二行指篮子并停一下。孩子可以看、摸布球、跟着放或不玩，成人不要求跟唱。",
+      "lyricsEn": [
+        "The ball goes in.",
+        "In the bas-ket."
+      ],
+      "lyricsZh": [
+        "球放进去。",
+        "放进篮子里。"
+      ],
+      "audio": "audio/r15-music/AE03-MUS-E2-01.mp3",
+      "playMode": "caregiver-short-once",
+      "image": "images/r15-music/AE03-MUS-E2-01.webp"
+    },
+    {
+      "id": "AE03-MUS-E3-01",
+      "stage": "E3",
+      "title": "球到你这一轮",
+      "how": "成人与孩子舒适地面对面坐，使用大软球，先说唱一遍再放低手慢慢把球滚去，不抛球。将音乐停住等孩子；孩子可以推回、留下球或只看，不抢走孩子手上的球。",
+      "lyricsEn": [
+        "My turn to roll.",
+        "Your turn to roll."
+      ],
+      "lyricsZh": [
+        "轮到我滚球。",
+        "轮到你滚球。"
+      ],
+      "audio": "audio/r15-music/AE03-MUS-E3-01.mp3",
+      "playMode": "caregiver-short-once",
+      "image": "images/r15-music/AE03-MUS-E3-01.webp"
+    },
+    {
+      "id": "AE03-MUS-E4-01",
+      "stage": "E4",
+      "title": "鞋先穿，再拿帽",
+      "how": "真要出门时拿实际的鞋和帽子，唱第一行后先让孩子看看鞋，第二行再举帽子。不要求按固定顺序才出门；如果着急、不想听或正在求助，停止音乐并马上帮忙。",
+      "lyricsEn": [
+        "Shoes on first.",
+        "Then the hat."
+      ],
+      "lyricsZh": [
+        "先穿好鞋。",
+        "然后戴帽子。"
+      ],
+      "audio": "audio/r15-music/AE03-MUS-E4-01.mp3",
+      "playMode": "caregiver-short-once",
+      "image": "images/r15-music/AE03-MUS-E4-01.webp"
+    }
+  ],
+  "stories": [
+    {
+      "id": "AE03-ST-E0-01",
+      "stage": "E0",
+      "title": "我在这里",
+      "how": "家长看完稿后现场口述；每次择一页，最多按宝宝意愿连讲几页。宝宝有目光、表情或声音就接住，没有回应也不补做；转开、不适或困了就收。",
+      "setup": "在宝宝清醒、平静且愿意接触时，成人让自己的脸落在宝宝舒服看得到的位置。不用图片、道具或屏幕。",
+      "audio": "audio/r15-stories/AE03-ST-E0-01.mp3",
+      "playMode": "adult-rehearsal-only",
+      "pages": [
+        {
+          "id": "AE03-ST-E0-01-P01",
+          "en": "Hello, little one.",
+          "zh": "你好呀，小宝贝。",
+          "prop": "先看宝宝是否愿意接触；保持舒服距离，轻声打招呼。",
+          "audio": "audio/r15-story-pages/AE03-ST-E0-01-P01.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 500,
+          "image": "images/r16-parent-story/AE03-ST-E0-01-P01.webp"
+        },
+        {
+          "id": "AE03-ST-E0-01-P02",
+          "en": "I'm here.",
+          "zh": "我在这儿。",
+          "prop": "在熟悉的位置停一会儿；如果宝宝发声，可以用一个微笑或轻声回应，不要求宝宝看过来。",
+          "audio": "audio/r15-story-pages/AE03-ST-E0-01-P02.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 2851,
+          "image": "images/r16-parent-story/AE03-ST-E0-01-P02.webp"
+        },
+        {
+          "id": "AE03-ST-E0-01-P03",
+          "en": "I'm right here with you.",
+          "zh": "我就在这儿陪你。",
+          "prop": "保持自然姿势，慢慢收尾。宝宝转头或有需要就先照护；不用讲完。",
+          "audio": "audio/r15-story-pages/AE03-ST-E0-01-P03.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 4898,
+          "image": "images/r16-parent-story/AE03-ST-E0-01-P03.webp"
+        }
+      ],
+      "image": "images/r16-parent-story/AE03-ST-E0-01-parent-cover.webp"
+    },
+    {
+      "id": "AE03-ST-E1-01",
+      "stage": "E1",
+      "title": "布球去哪儿了？",
+      "how": "先用真实布球示范，不亮屏；每个动作后静一会儿。宝宝只看就可以，不要求找球或模仿。成人不把篮子套在孩子身上，不提供松散小件。",
+      "setup": "成人准备一只适龄、完好且无可脱落部件的大布球和一个敞口轻篮；放在稳固地面，由成人全程掌控。",
+      "audio": "audio/r15-stories/AE03-ST-E1-01.mp3",
+      "playMode": "adult-rehearsal-only",
+      "pages": [
+        {
+          "id": "AE03-ST-E1-01-P01",
+          "en": "Here comes the ball.",
+          "zh": "布球滚过来啦。",
+          "prop": "成人在地面慢滚短距离，路线不对准宝宝。等宝宝看看，不把球递到嘴边。",
+          "audio": "audio/r15-story-pages/AE03-ST-E1-01-P01.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 500,
+          "image": "images/r16-parent-story/AE03-ST-E1-01-P01.webp"
+        },
+        {
+          "id": "AE03-ST-E1-01-P02",
+          "en": "In goes the ball!",
+          "zh": "布球进篮子啦！",
+          "prop": "成人将同一只球放进敞口轻篮，让球仍能看见；停一下，不问宝宝在哪里。",
+          "audio": "audio/r15-story-pages/AE03-ST-E1-01-P02.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 2844,
+          "image": "images/r16-parent-story/AE03-ST-E1-01-P02.webp"
+        },
+        {
+          "id": "AE03-ST-E1-01-P03",
+          "en": "Out comes the ball.",
+          "zh": "布球出来啦。",
+          "prop": "成人从篮子里拿回球，动作轻慢。随宝宝兴趣结束，不反复藏球。",
+          "audio": "audio/r15-story-pages/AE03-ST-E1-01-P03.mp3",
+          "playMode": "adult-rehearsal-only",
+          "startMs": 5204,
+          "image": "images/r16-parent-story/AE03-ST-E1-01-P03.webp"
+        }
+      ],
+      "image": "images/r16-parent-story/AE03-ST-E1-01-parent-cover.webp"
+    },
+    {
+      "id": "AE03-ST-E2-01",
+      "stage": "E2",
+      "title": "雨落下来，小熊在窗边",
+      "how": "只读当前孩子注意到的那句。孩子可看、指、触摸或不参与，任何时候都不强行把手牵过去。小熊由成人拿着或放好，不让玩偶像真实动物一样自行行动。",
+      "setup": "从室内安全位置看雨；关好窗、远离窗边攀爬物和窗帘绳。可用完好大软熊；没下雨时改口述，不借屏幕找雨。",
+      "audio": "audio/r15-stories/AE03-ST-E2-01.mp3",
+      "playMode": "caregiver-short-once",
+      "pages": [
+        {
+          "id": "AE03-ST-E2-01-P01",
+          "en": "Look, rain!",
+          "zh": "看，下雨啦！",
+          "prop": "成人从室内安全位置看看窗外，允许孩子只听到一句。",
+          "audio": "audio/r15-story-pages/AE03-ST-E2-01-P01.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E2-01-P01.webp",
+          "startMs": 500
+        },
+        {
+          "id": "AE03-ST-E2-01-P02",
+          "en": "Here is Bear. Bear is soft.",
+          "zh": "小熊在这儿。小熊软软的。",
+          "prop": "把软熊稳稳放到地垫上；给孩子可看、不碰的距离。",
+          "audio": "audio/r15-story-pages/AE03-ST-E2-01-P02.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E2-01-P02.webp",
+          "startMs": 2652
+        },
+        {
+          "id": "AE03-ST-E2-01-P03",
+          "en": "Want to touch?",
+          "zh": "想摸一摸吗？",
+          "prop": "只是一次邀请。等孩子自愿靠近；拒绝、转开或不回应就不再递。",
+          "audio": "audio/r15-story-pages/AE03-ST-E2-01-P03.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E2-01-P03.webp",
+          "startMs": 5518
+        },
+        {
+          "id": "AE03-ST-E2-01-P04",
+          "en": "We can just watch the rain.",
+          "zh": "我们也可以只看看雨。",
+          "prop": "把软熊留在垫上，成人跟着孩子的兴趣看看或停下，不延长任务。",
+          "audio": "audio/r15-story-pages/AE03-ST-E2-01-P04.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E2-01-P04.webp",
+          "startMs": 7717
+        }
+      ],
+      "image": "images/r15-story-pages/AE03-ST-E2-01-P01.webp"
+    },
+    {
+      "id": "AE03-ST-E3-01",
+      "stage": "E3",
+      "title": "布球能歇一会儿",
+      "how": "成人读角色台词，换轮前等孩子主动；口头说不要、摆手、退开或沉默，都不继续推球。不追问，也不把没说英文理解为愿意或不愿意。",
+      "setup": "在不打滑的空地上使用大布球；家长先用手势演一小轮，也允许只看。",
+      "audio": "audio/r15-stories/AE03-ST-E3-01.mp3",
+      "playMode": "caregiver-short-once",
+      "pages": [
+        {
+          "id": "AE03-ST-E3-01-P01",
+          "en": "Mia rolls the ball. 'My turn!'",
+          "zh": "米娅滚动布球：“轮到我啦！”",
+          "prop": "成人先缓缓滚一小段，布球远离桌椅尖角。",
+          "audio": "audio/r15-story-pages/AE03-ST-E3-01-P01.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E3-01-P01.webp",
+          "startMs": 500
+        },
+        {
+          "id": "AE03-ST-E3-01-P02",
+          "en": "'Your turn?' asks Mia.",
+          "zh": "米娅问：“你想玩一轮吗？”",
+          "prop": "把球停在合适位置，不硬塞到孩子手里。可以不换轮。",
+          "audio": "audio/r15-story-pages/AE03-ST-E3-01-P02.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E3-01-P02.webp",
+          "startMs": 3781
+        },
+        {
+          "id": "AE03-ST-E3-01-P03",
+          "en": "'No, thanks,' says Ben.",
+          "zh": "本说：“不用了，谢谢。”",
+          "prop": "成人演示一句就停，把身体转向而不是要求模仿。孩子可用任意语言或动作。",
+          "audio": "audio/r15-story-pages/AE03-ST-E3-01-P03.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E3-01-P03.webp",
+          "startMs": 6498
+        },
+        {
+          "id": "AE03-ST-E3-01-P04",
+          "en": "'Okay,' says Mia. The ball can wait.",
+          "zh": "米娅说：“好的。”布球可以等一等。",
+          "prop": "成人把球放到旁边，确实停止，好让孩子看到拒绝后的结果。",
+          "audio": "audio/r15-story-pages/AE03-ST-E3-01-P04.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E3-01-P04.webp",
+          "startMs": 9292
+        }
+      ],
+      "image": "images/r15-story-pages/AE03-ST-E3-01-P01.webp"
+    },
+    {
+      "id": "AE03-ST-E4-01",
+      "stage": "E4",
+      "title": "出门前，挥挥手",
+      "how": "穿戴不是口语测试，也不延迟必要照护；把拒绝拥抱和是否挥手分别留给孩子。可听完指一指鞋或帽，孩子愿意才再讲一次，无需回答。",
+      "setup": "在熟悉家门内备好鞋帽，成人照常协助穿戴和出门安全。成人可自己扮两个角色，不让孩子代答。",
+      "audio": "audio/r15-stories/AE03-ST-E4-01.mp3",
+      "playMode": "caregiver-short-once",
+      "pages": [
+        {
+          "id": "AE03-ST-E4-01-P01",
+          "en": "Nina puts on her shoes first.",
+          "zh": "妮娜先穿上鞋。",
+          "prop": "在平稳处帮助穿鞋；可先指已经备好的鞋，不要求重复词。",
+          "audio": "audio/r15-story-pages/AE03-ST-E4-01-P01.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E4-01-P01.webp",
+          "startMs": 500
+        },
+        {
+          "id": "AE03-ST-E4-01-P02",
+          "en": "Then she puts on her hat.",
+          "zh": "接着她戴上帽子。",
+          "prop": "正常协助戴帽。用动作表现顺序，不催孩子按口令做。",
+          "audio": "audio/r15-story-pages/AE03-ST-E4-01-P02.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E4-01-P02.webp",
+          "startMs": 3315
+        },
+        {
+          "id": "AE03-ST-E4-01-P03",
+          "en": "'Can I hug you?' asks Dad.",
+          "zh": "爸爸问：“我可以抱你一下吗？”",
+          "prop": "成人读问句，双手停在自己身边；不先抱、拉或贴近。",
+          "audio": "audio/r15-story-pages/AE03-ST-E4-01-P03.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E4-01-P03.webp",
+          "startMs": 5867
+        },
+        {
+          "id": "AE03-ST-E4-01-P04",
+          "en": "'A wave, please.' Dad waves back.",
+          "zh": "“挥挥手就好。”爸爸也挥挥手。",
+          "prop": "爸爸角色如台词挥手，不拥抱。现实中即使孩子不回应或不挥手，也正常说再见，不盘问。",
+          "audio": "audio/r15-story-pages/AE03-ST-E4-01-P04.mp3",
+          "playMode": "caregiver-short-once",
+          "image": "images/r15-story-pages/AE03-ST-E4-01-P04.webp",
+          "startMs": 8806
+        }
+      ],
+      "image": "images/r15-story-pages/AE03-ST-E4-01-P01.webp"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {diagnosticSpan,diagnosticCount,diagnosticMark} from '../product/performanceDiagnostics';
 import { Capacitor } from '@capacitor/core';
 import { listFormalLevels, openFormalCatalog, openFormalRuntime, openFormalScene } from './formalLevelImport';
 import legacy from './legacySceneCatalog.json';
@@ -37,7 +38,10 @@ export async function loadSegmentedListening(scene: FormalScene): Promise<Listen
 
 export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: string): Promise<CourseIndex> {
  if (!Capacitor.isNativePlatform()) return base;
- const rows = (await listFormalLevels()).filter(row => row.authorized).sort((a,b) => b.version.localeCompare(a.version,undefined,{numeric:true}));
+ const listTime=diagnosticSpan('list_levels');
+ let listed:Awaited<ReturnType<typeof listFormalLevels>>;try{listed=await listFormalLevels();listTime();}catch(e){listTime(false);throw e;}
+ const traversalTime=diagnosticSpan('traversal');
+ const rows = listed.filter(row => row.authorized).sort((a,b) => b.version.localeCompare(a.version,undefined,{numeric:true}));
  const scenes = [...base.scenes], frames = [...base.event_frames], programs = [...(base.listening_programs ?? [])], wordCards = [...base.word_cards];
  const groups = {...base.groups}, seen = new Set(scenes.map(scene => scene.scene_id));
  const unavailableLicensedLevels: string[] = [], unavailableLicensedScenes: string[] = [];
@@ -54,10 +58,12 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
  // A supplement can add scenes to a level without replacing its previously
  // licensed scenes. The newest authorized definition still wins per scene ID.
  for (const row of rows) {
+  diagnosticCount('rows');
   // The separate text-first format cannot become a classic scene.
-  if(row.profile==='lifesay-runtime-controlled-reader-v1') continue;
+  if(row.profile==='lifesay-runtime-controlled-reader-v1'||row.profile==='lifesay-runtime-adult-lessons-v1') continue;
   try {
    if (row.profile === 'lifesay-runtime-v2' || row.profile === 'lifesay-runtime-v3') {
+    diagnosticCount('catalogs');
     for (const entry of await openFormalCatalog(row.id)) {
      if (seen.has(entry.scene_id)) continue;
      const scene: FormalScene = {scene_id:entry.scene_id,title:entry.title,category:entry.category,runtime_enabled:true,licensed_level_id:row.level,
@@ -65,11 +71,22 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
      let pages: EventFrame[] = [{scene_id:entry.scene_id,event_frame_id:`${entry.scene_id}-cover`,index:1,branch_id:'common',line_ids:[],image:`formal-v1.1/${mediaReference(row.id,entry.cover)}`}];
      if (activeSceneId === entry.scene_id) {
       try {
-       const opened = await openFormalScene(row.id, entry.scene_id);
+       const sceneTime=diagnosticSpan('open_scene');
+       let opened:Awaited<ReturnType<typeof openFormalScene>>;try{opened=await openFormalScene(row.id,entry.scene_id);sceneTime();}catch(e){sceneTime(false);throw e;}
        const content = sceneContent(row.id, entry.scene_id, opened.frames, opened.frames.map((_, i) => i));
        scene.dialogue_lines = content.lines;
        if(opened.specialty)scene.specialty={...opened.specialty,pages:opened.specialty.pages.map(page=>({...page,...(page.image?{image:`formal-v1.1/${mediaReference(row.id,page.image)}`} : {}),...(page.feedback_image?{feedback_image:`formal-v1.1/${mediaReference(row.id,page.feedback_image)}`} : {}),prompts:page.prompts.map(line=>({...line,audio:mediaReference(row.id,line.audio)})),feedback:page.feedback.map(line=>({...line,audio:mediaReference(row.id,line.audio)}))}))};
-       if(entry.scene_id==='D14' && opened.choice_practice)scene.choice_practice={options:opened.choice_practice.options.map(o=>({image:`formal-v1.1/${mediaReference(row.id,o.image)}`,audio:mediaReference(row.id,o.audio)}))};
+       if(entry.scene_id==='D14' && opened.choice_practice)scene.choice_practice={options:opened.choice_practice.options.map(o=>{
+        const index=opened.frames.findIndex(frame=>frame.lines.some(line=>line.audio===o.audio));
+        const subsequent:string[]=[]; const visited=new Set<number>();let cursor:number|null=index;
+        while(cursor!==null&&cursor>=0&&cursor<opened.frames.length&&!visited.has(cursor)){
+          visited.add(cursor);const frame:RuntimeFrame=opened.frames[cursor]!;
+          const start=cursor===index?frame.lines.findIndex(line=>line.audio===o.audio)+1:0;
+          subsequent.push(...frame.lines.slice(start).map(line=>mediaReference(row.id,line.audio)));
+          cursor=typeof frame.next==='number'?frame.next:null;
+        }
+        return {image:`formal-v1.1/${mediaReference(row.id,o.image)}`,audio:mediaReference(row.id,o.audio),continuation:subsequent};
+       })};
        scene.parent_media=opened.parent_media.map(item=>({...item,pages:item.pages.map(page=>({...page,...(page.image?{image:`formal-v1.1/${mediaReference(row.id,page.image)}`} : {}),audio:mediaReference(row.id,page.audio)}))}));
        pages = content.frames;
        wordCards.push(...opened.word_cards.map(card=>({asset_id:card.id,word_en:card.word_en,source_scenes:[entry.scene_id],image:`formal-v1.1/${mediaReference(row.id,card.image)}`,audio_asset:mediaReference(row.id,card.audio),reveal:card.reveal})));
@@ -78,7 +95,7 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
      add(scene, entry.category_title, pages);
     }
    } else {
-    const opened = await openFormalRuntime(row.id);
+    diagnosticCount('legacy_runtime');const opened = await openFormalRuntime(row.id);
     const definitions = opened.lesson.scenes ?? (legacy as Record<string, RuntimeScene[]>)[row.id.split(':')[1]!];
     for (const entry of validateRuntimeScenes(definitions, opened.lesson.frames.length)) {
      const content = sceneContent(row.id, entry.scene_id, opened.lesson.frames, entry.frame_indexes);
@@ -87,6 +104,7 @@ export async function mergeLicensedScenes(base: CourseIndex, activeSceneId?: str
    }
   } catch { unavailableLicensedLevels.push(row.level); }
  }
+ traversalTime();diagnosticMark('traversal_counts');
  return {...base,groups,scenes,event_frames:frames,word_cards:wordCards,listening_programs:programs,unavailableLicensedScenes,unavailableLicensedLevels};
 }
 

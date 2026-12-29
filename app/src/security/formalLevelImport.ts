@@ -1,4 +1,6 @@
+import {diagnosticCount,diagnosticSpan} from '../product/performanceDiagnostics';
 import { CONTROLLED_PROFILE, assertControlledReaderManifest, openReaderR21 } from './controlledReaderIntake';
+import { R18_ADULT_PROFILE, assertR18AdultManifest, openR18Adult } from './adultLessonsIntake';
 // Candidate V3 protocol, isolated database and pinned production trust. No test-key fallback.
 import Dexie from 'dexie';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -30,6 +32,7 @@ const isSpecialty = (id:string) => /^(?:SP\.READALOUD|SP\.DECODING)$/.test(id);
 const isAllowedLevel = (id:string) => /^SG0[1-3]\.0[1-4]$/.test(id) || isSpecialty(id) || id === 'SP.HIK';
 export function assertRuntimeManifest(m:Manifest){
  if(m.profile===CONTROLLED_PROFILE){assertControlledReaderManifest(m);return;}
+ if(m.profile===R18_ADULT_PROFILE){assertR18AdultManifest(m);return;}
  if(isSpecialty(m.level_id) && m.profile!=='lifesay-runtime-v3') throw Error('专项课程格式无效');
  if(m.level_id==='SP.HIK' && m.profile!=='lifesay-runtime-v3') throw Error('HIK课程格式无效');
  const allowedStatus=m.release_status==='approved'||(isOperationTestBuild()&&m.release_status==='internal_test'&&m.approval_ref==='INTERNAL-TEST-ONLY')||(isLocalProductionAcceptanceBuild()&&m.release_status==='local_production_acceptance'&&m.approval_ref==='LOCAL-PRODUCTION-ACCEPTANCE-20261106')||
@@ -76,7 +79,7 @@ export async function importFormalLevelArchive(file:File,onProgress?:(completed:
   const signed=parse(envelope) as SignedEnvelope;const child=await verifyImportedFile<Manifest>(signed,trust,'archive'),m=child.value;
   if(m.schema!==3||m.app_id!=='org.aibaize.lifesay'||m.product_id!=='aienglish'||!isAllowedLevel(m.level_id)||typeof m.level_version!=='string'||!m.level_version||m.level_version.length>80||!Array.isArray(m.resources)||!m.resources.length||m.resources.length>4095||(expected&&(m.level_id!==expected.level_id||m.level_version!==expected.level_version||child.hash!==expected.manifest_hash)))throw Error('小级清单不匹配');
   assertRuntimeManifest(m);
-  if(m.profile===CONTROLLED_PROFILE && (await native.formalIdentity()).environment!=='production') throw Error('受控读本仅接受正式设备身份');
+  if((m.profile===CONTROLLED_PROFILE || m.profile===R18_ADULT_PROFILE) && (await native.formalIdentity()).environment!=='production') throw Error('受控读本仅接受正式设备身份');
   covered.add(manifestPath);const pathPrefix=manifestPath==='manifest.json'?'':`levels/${m.level_id}/`;const paths=new Set<string>();
   for(const r of m.resources){safe(r.path);safe(r.file);if(paths.has(r.path)||!/^[a-f0-9]{64}$/.test(r.sha256)||r.file!==`blobs/${r.sha256}.bin`||unbase64(r.nonce).length!==12||!Number.isSafeInteger(r.bytes)||r.bytes<16||typeof r.mime!=='string'||!r.mime||!r.wrapped_rk||unbase64(r.wrapped_rk.nonce).length!==12||unbase64(r.wrapped_rk.ciphertext).length!==48)throw Error('资源描述无效');paths.add(r.path);const path=pathPrefix+r.file;covered.add(path);if(!entries[path]||entries[path].size!==r.bytes)throw Error('密文缺失或长度无效');resources.push({id:prefix+m.level_id+':'+r.file,path,sha256:r.sha256,bytes:r.bytes});}
   staged.push({id:`${m.level_id}:${child.hash}`,signed,manifest:m,hash:child.hash,blobPrefix:prefix+m.level_id+':',archiveName:file.name,importedAt});
@@ -144,7 +147,8 @@ function sessionCache<Key,Value>(limit:number,load:(key:Key)=>Promise<Value>){
  return (key:Key)=>{
   if(generation!==resourceGeneration){entries.clear();generation=resourceGeneration;}
   const existing=entries.get(key);
-  if(existing)return existing;
+  if(existing){diagnosticCount('cache_hit');return existing;}
+  diagnosticCount('cache_miss');
   const pending=load(key).catch(error=>{if(entries.get(key)===pending)entries.delete(key);throw error;});
   entries.set(key,pending);
   if(entries.size>limit){const oldest=entries.keys().next();if(!oldest.done)entries.delete(oldest.value);}
@@ -169,7 +173,7 @@ const authorizedRow=sessionCache(40,async (id:string)=>{
  const row=await db.table<Installed>('levels').get(id);if(!row)throw Error('没有找到课程资源');
  const verified=await verifyEnvelope<Manifest>(row.signed,trust);const m=verified.value;
  if(verified.hash!==row.hash||id!==`${m.level_id}:${verified.hash}`||JSON.stringify(m)!==JSON.stringify(row.manifest)||m.schema!==3||m.app_id!=='org.aibaize.lifesay'||m.product_id!=='aienglish')throw Error('课程清单校验失败');assertRuntimeManifest(m);
- const entry=(await verifiedGrants('device')).get(m.profile===CONTROLLED_PROFILE ? 'controlled:'+id : id);
+ const entry=(await verifiedGrants('device')).get((m.profile===CONTROLLED_PROFILE||m.profile===R18_ADULT_PROFILE) ? 'controlled:'+id : id);
  if(!entry||entry.level_version!==m.level_version)throw Error('此课程尚未获得本机许可');return {row,entry};
 });
 const listInstalled=sessionCache(1,async (_scope:'device')=>{
@@ -187,11 +191,20 @@ export async function openFormalControlledReader(id:string){
  const resources=await openAuthorizedResources(grant);
  return openReaderR21(async(path:string)=>(await resources.readResource(path)).plain,accepted);
 }
+export async function openFormalAdultR18(id:string){
+ const grant=await authorizedRow(id);
+ if(grant.row.manifest.profile!==R18_ADULT_PROFILE)throw Error('不是家长备课拼读资源');
+ assertR18AdultManifest(grant.row.manifest);
+ const opened=await openAuthorizedResources(grant);
+ return openR18Adult(async path=>(await opened.readResource(path)).plain,grant.row.manifest);
+}
 async function openAuthorizedResources({row, entry}: Awaited<ReturnType<typeof authorizedRow>>){
- const raw=unbase64((await native.unwrapFormal({wrapped:entry.wrapped_lk})).key);
+ const nativeTime=diagnosticSpan('native_unwrap');
+ let wrapped:Awaited<ReturnType<typeof native.unwrapFormal>>;try{wrapped=await native.unwrapFormal({wrapped:entry.wrapped_lk});nativeTime();}catch(e){nativeTime(false);throw e;}
+ const raw=unbase64(wrapped.key);
  const lk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).finally(()=>raw.fill(0));
  const resources=new Map(row.manifest.resources.map(resource=>[resource.path,resource]));
- async function readResource(path:string){const r=resources.get(path);if(!r)throw Error('课程资源缺失');const b=row.blobPrefix?await db.table('blobs').get(row.blobPrefix+r.file):undefined;const content=b?.bytes??row.files?.[r.file];if(!content)throw Error('课程资源缺失');const plain=await decryptFormalResource(lk,entry,r,content);return {plain:new Uint8Array(plain),mime:r.mime};}
+ async function readResource(path:string){const r=resources.get(path);if(!r)throw Error('课程资源缺失');const readTime=diagnosticSpan('resource_read');try{const b=row.blobPrefix?await db.table('blobs').get(row.blobPrefix+r.file):undefined;const content=b?.bytes??row.files?.[r.file];if(!content)throw Error('课程资源缺失');const plain=await decryptFormalResource(lk,entry,r,content);readTime();return {plain:new Uint8Array(plain),mime:r.mime};}catch(e){readTime(false);throw e;}}
  async function json(path: string): Promise<unknown> {
   const {plain} = await readResource(path);
   try {

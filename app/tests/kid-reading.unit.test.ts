@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {kidFrames,kidGroupBounds,kidGroups,kidQueue,kidSwipe,validKidPosition} from '../src/product/kidReading';
+import {kidSceneCover,kidFrames,kidGroupBounds,kidGroups,kidQueue,kidSwipe,validKidPosition} from '../src/product/kidReading';
 import type {CourseIndex, EventFrame, FormalScene} from '../src/product/formalCourseData';
 
 const row=(id:string,category='C01',extras:Partial<FormalScene>={}):FormalScene=>({scene_id:id,title:id,category,runtime_enabled:true,dialogue_lines:[],...extras});
@@ -35,4 +35,12 @@ describe('children reading V3.1',()=>{
     expect(validKidPosition({ids:['a'],scene:0,frame:-1,mode:'tap'})).toBe(false);
     expect(validKidPosition({ids:['a'],scene:0,frame:0,mode:'read'})).toBe(false);
   });
+});
+
+it('uses authenticated segmented catalog covers with empty line ids, never a neighboring scene',()=>{
+ const paid=row('paid','T07',{segmented:{packageId:'pkg',frames:3,lines:2,search:[],profile:'lifesay-runtime-v3'}});
+ const frames=[page('other',0,{image:'unrelated.webp'}),page('paid',1,{event_frame_id:'paid-cover',line_ids:[],image:'formal-v1.1/__licensed/pkg/cover.webp'})];
+ expect(kidFrames(paid,frames)).toEqual([]);
+ expect(kidSceneCover(paid,frames)).toBe('formal-v1.1/__licensed/pkg/cover.webp');
+ expect(kidSceneCover(paid,[frames[0]!])).toBeUndefined();
 });

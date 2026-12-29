@@ -3,7 +3,7 @@ import type {CourseIndex, EventFrame, FormalScene} from './formalCourseData';
 import {defaultSceneRoute} from './sceneRoute';
 
 export type KidMode = 'echo' | 'tap';
-export type KidPosition = {ids: string[]; mode: KidMode; scene: number; frame: number};
+export type KidPosition = {ids: string[]; mode: KidMode; scene: number; frame: number; readFrames?: number[]; versions?: string[]};
 export function kidGroups(index: CourseIndex | null) {
   const groups = new Map<string, FormalScene[]>();
   if (!index?.runtime_gate.runtime_enabled) return groups;
@@ -35,6 +35,15 @@ export function kidFrames(scene: FormalScene, allFrames: EventFrame[]) {
   const candidates = graph || !branch ? sorted : sorted.filter(frame => ['common','common-close','common-end',branch].includes(frame.branch_id));
   return defaultSceneRoute(candidates, graph).filter(frame => frame.image && frame.line_ids.length);
 }
+// Catalog-only signed covers intentionally have no dialogue lines.
+export function kidSceneCover(scene: FormalScene, allFrames: EventFrame[]) {
+  const frames = allFrames.filter(frame => frame.scene_id === scene.scene_id);
+  if (scene.segmented) {
+    const catalog = frames.find(frame => frame.event_frame_id === scene.scene_id + '-cover' && frame.image);
+    if (catalog) return catalog.image;
+  }
+  return kidFrames(scene, frames)[0]?.image ?? frames.find(frame => frame.image)?.image;
+}
 export function kidSwipe(dx: number, dy: number) {
   return Math.abs(dx) >= 38 && Math.abs(dx) >= Math.abs(dy)*1.35 ? (dx < 0 ? 1 : -1) : 0;
 }
@@ -51,5 +60,7 @@ export function validKidPosition(input: unknown): input is KidPosition {
   return Array.isArray(value.ids) && value.ids.length > 0 && value.ids.every(id => typeof id === 'string') &&
     new Set(value.ids).size === value.ids.length && ['echo','tap'].includes(value.mode) &&
     Number.isSafeInteger(value.scene) && value.scene >= 0 && value.scene < value.ids.length &&
-    Number.isSafeInteger(value.frame) && value.frame >= 0;
+    Number.isSafeInteger(value.frame) && value.frame >= 0 &&
+    (value.readFrames===undefined || Array.isArray(value.readFrames)&&value.readFrames.every(n=>Number.isSafeInteger(n)&&n>=0)&&new Set(value.readFrames).size===value.readFrames.length) &&
+    (value.versions===undefined || Array.isArray(value.versions)&&value.versions.length===value.ids.length&&value.versions.every(v=>typeof v==='string'));
 }

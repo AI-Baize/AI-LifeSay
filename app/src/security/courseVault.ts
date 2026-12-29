@@ -109,6 +109,12 @@ export async function decryptCourseFile(path: string) {
 }
 export async function readEncryptedIndex<T>(): Promise<T> { const { bytes } = await decryptCourseFile('formal-v1.1/learning-index.json'); return JSON.parse(new TextDecoder().decode(bytes)) as T; }
 export async function courseResourceUrl(url: string): Promise<string> {
+  if(url.includes('/__free-r17/')) {
+    const {isFreeR17Audio,freeR17AudioBytes}=await import('./freeR17Music');
+    if(!isFreeR17Audio(url))throw Error('免费音乐音轨路径无效');
+    const bytes=await freeR17AudioBytes(url);
+    return URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+  }
   if(isLicensedAsset(url))return licensedAssetUrl(url);
   if (!encryptedCourses) return url;
   const prefix = `${import.meta.env.BASE_URL}course-package/`;

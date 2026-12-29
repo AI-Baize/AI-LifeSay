@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';import {readFileSync,readdirSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {assertControlledReaderManifest,CONTROLLED_PROFILE} from '../src/security/controlledReaderIntake';
-const root='E:/opencode/AI-LifeSay-R22-phonics-review';
+const root=(process.env.LIFESAY_R22_FIXTURE_DIR || './private-fixtures/r22');
 const pin='c906275869857be26c61a10db31a646dedf08e0753c3eb5863066648c7df4ece';
 const bytes=readdirSync(root).filter(n=>n.endsWith('.json')).map(n=>readFileSync(join(root,n))).find(b=>createHash('sha256').update(b).digest('hex')===pin)!;
 const files=JSON.parse(bytes.toString()).files as {file:string;bytes:number;sha256:string}[];

@@ -7,6 +7,7 @@ import { localDate, localWeek, retained, useProductStore, type Experience } from
 import {experienceTime,historyWindow,inHistoryWindow,recentExperiences,resumableExperience,resumeExperienceUrl,type LearningRecord} from './learningHistory';
 import './learning-v34.css';
 import {useCourseIndex} from './formalCourseData';
+import { FormalCourseList, FormalCourseScene } from './formalRouteEntry';
 import {formalResumeUrl,useVerifiedFormalResume} from './formalResume';
 import {kidFrames,kidGroups,kidQueue} from './kidReading';
 import LearningPage from './LearningPage';
@@ -35,8 +36,6 @@ function ListenOffscreenRedirect(){
 const ListeningSchedules = lazy(() => import('./ListeningSchedules'));
 const LicensedLearning = import.meta.env.MODE === 'release-prep' ? lazy(() => import('./LicensedLearning')) : null;
 const ResourceCenter = import.meta.env.MODE === 'release-prep' ? lazy(() => import('../security/FormalResourceCenter')) : lazy(() => import('../security/ResourceCenter'));
-const FormalCourseList = lazy(() => import('./FormalLearning').then(module => ({ default: module.FormalCourseListPage })));
-const FormalCourseScene = lazy(() => import('./FormalLearning').then(module => ({ default: module.FormalCourseScenePage })));
 const CourseAccess = import.meta.env.MODE === 'encrypted' ? lazy(() => import('../security/CourseAccess')) : null;
 const ages = ['0至未满2岁', '2至未满3岁', '3至未满4岁', '4至未满6岁', '6至未满9岁', '9至未满12岁', '12至未满15岁', '15至未满18岁', '18至22岁'];
 function Page({ title, children }: { title: string; children: ReactNode }) { return <section><h1 tabIndex={-1}>{title}</h1>{children}</section>; }
@@ -88,7 +87,7 @@ function Home() {
     <HomeResume legacy={resume}/>
     <Suspense fallback={<p role="status">正在读取课程…</p>}><FormalCourseList key={prefs.age} embedded showSearch={false}/></Suspense>
     {prefs.ageConfirmed && ['A00','A01'].includes(prefs.age) && <OffscreenEntry origin="home"/>}
-    <Link className="button-link" to="/play/choice-practice" state={{originHome:true}}>听音选图</Link>
+
     <HomeGuide/>
   </section>;
 }function LegacyHome() {

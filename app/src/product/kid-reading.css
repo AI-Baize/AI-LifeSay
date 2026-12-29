@@ -32,3 +32,47 @@ html:has(.kid-setup) .product-nav {display:none}
 .kid-finish {display:grid;gap:12px;background:#e8f2ee;border-radius:14px;padding:12px}
 .kid-finish div,.kid-exit-actions {display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:340px){.ux-kid-learning button,.ux-kid-learning .kid-learning-entry{font-size:.85rem}.kid-choices{grid-template-columns:1fr}}
+
+/* V3.2.3: original approved rounded controls, three buttons, no fourth-tab overlap. */
+html:has(.kid-reader) .product-nav{display:none!important}
+html:has(.kid-reader) .product-main{padding-bottom:var(--safe-bottom,0px)!important}
+.kid-v323{background:#f8f5eb;color:#253b3a;gap:8px;padding:12px;min-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 24px);box-sizing:border-box}
+.kid-v323 button:not(.formal-line):not(.formal-picture):not(.ux-learning-back),.kid-picker button:not(.ux-learning-back){background:#e5eee7;color:#253b3a;border:0;border-radius:12px;box-shadow:none;padding:10px 13px;font-weight:700;min-height:48px}
+.kid-v323 button.primary,.kid-picker button.primary{background:#205f57!important;color:white!important}
+.kid-v323 button:disabled,.kid-picker button:disabled{opacity:.5}
+.kid-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;color:#253b3a}
+.kid-top h1{font-size:1.25rem;line-height:1.35;flex:1}
+.kid-card{background:white;border:1px solid #d6e0d6;border-radius:14px;padding:12px;display:grid;gap:8px}
+.kid-card small,.kid-hint{color:#58706c;font-size:.82rem}.kid-resume-art{aspect-ratio:4/3;border-radius:12px;overflow:hidden}.kid-resume-art img{width:100%;height:100%;object-fit:contain}
+.kid-wide{width:100%}.kid-mode-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.kid-select{text-align:left}.kid-progress{height:7px;background:#dce7dc;border-radius:8px;overflow:hidden}.kid-progress i{display:block;height:100%;background:#437b66}.kid-dots{text-align:center;letter-spacing:.15em;color:#205f57}.kid-reader-title{position:sticky;top:var(--safe-top,0px);z-index:4;background:#f8f5eb}.kid-reader{display:flex;flex-direction:column}.kid-reader-dock{position:sticky;bottom:0;z-index:5;background:#fffdfa;border-top:1px solid #d8e0d7;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 max(14px,env(safe-area-inset-bottom));margin-top:auto}.kid-reader-dock button{min-width:0;white-space:normal}.kid-reader .kid-current-line .formal-line,.kid-reader .formal-dialogue .formal-line{min-height:48px;color:#253b3a;background:transparent;border:0;text-align:left}.kid-reader .formal-line.is-active{background:#e6f1e6}.kid-reader .kid-dialogue-toggle{width:100%;text-align:left;background:transparent!important;padding:0!important}.kid-finish{min-height:calc(100dvh - 110px);display:flex;flex-direction:column;gap:12px;background:#f8f5eb;touch-action:pan-y}.kid-finish .kid-outcome{display:grid;justify-content:center;text-align:center;padding:34px 8px;gap:12px}.kid-outcome span{font-size:55px}.kid-finish .kid-card{display:grid}.kid-finish .kid-finish-dock{margin-top:auto;display:grid;gap:8px;padding:10px 0 max(14px,env(safe-area-inset-bottom));background:#fffdfa}.kid-finish-dock button{width:100%}
+.kid-picker{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;background:#f8f5eb;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:auto}.kid-picker:not([open]){display:none}.kid-picker h2{font-size:1.2rem}.kid-picker input[type=search]{width:100%;min-height:48px;border:1px solid #d6e0d6;border-radius:14px;padding:10px}.kid-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kid-picker .kid-theme{text-align:left;display:grid;gap:4px;background:#fff!important;min-height:86px}.kid-theme img{width:100%;aspect-ratio:4/3;object-fit:contain}.kid-option{display:flex;align-items:center;gap:8px;min-height:48px}.kid-option img{width:48px;height:36px;object-fit:contain}.kid-option span{flex:1}.kid-option input{min-width:24px;min-height:24px}.kid-picker .kid-start{margin-top:auto;background:#fffdfa}
+
+/* Exact V3.2 unobtrusive header link and text scene-selection link; touch area remains >=48px. */
+.kid-v323 .kid-top .ux-learning-back,.kid-picker .ux-learning-back{background:transparent!important;border:0!important;color:#253b3a!important;box-shadow:none!important;padding:8px 4px!important;min-width:48px;width:auto;min-height:48px;justify-content:flex-start}
+.kid-v323 .kid-select{background:#e5eee7!important;padding:4px 13px!important;font-weight:500!important;align-self:start}
+.kid-picker h2{align-self:end;text-align:right;min-height:48px;margin:0;display:flex;align-items:center;justify-content:flex-end;padding:0!important}
+.kid-picker .ux-learning-back{position:absolute;left:16px;top:16px}
+
+/* V3.2.4: mode before selection, prominent title, nested scene selection. */
+.kid-v323 .kid-mode-section{display:grid;gap:8px;margin-top:4px;padding-bottom:12px;border-bottom:1px solid #d6e0d6;margin-bottom:6px}
+.kid-v323 .kid-mode-section h2{font-size:1rem;font-weight:700}
+.kid-v323 .kid-mode-section .kid-mode-row button{flex:1;min-width:0}
+.kid-v323 .kid-select{min-height:48px;white-space:normal;text-align:left;font-weight:700!important}
+.kid-picker h2.kid-picker-title{width:100%;box-sizing:border-box;align-self:center;justify-content:center;text-align:center;font-size:1.35rem;font-weight:800;white-space:nowrap;overflow:visible;padding:0 64px!important;min-height:48px}
+.kid-picker .ux-learning-back{z-index:3}
+.kid-option-art{display:block;flex:0 0 auto;width:64px;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#e8eee7}
+.kid-option-art img,.kid-option-art>span{display:block;width:100%;height:100%;object-fit:contain}
+.kid-theme .kid-option-art{width:100%;border-radius:10px}
+.kid-no-art{display:grid!important;place-items:center;font-size:.7rem;color:#58706c}
+.kid-scene-dialog{width:min(calc(100% - 24px),460px);max-width:460px;max-height:calc(var(--app-modal-height,100dvh) - 46px);margin:auto;padding:16px;border:1px solid #d6e0d6;border-radius:16px;background:#f8f5eb;color:#253b3a;box-sizing:border-box;overflow:hidden}
+.kid-scene-dialog[open]{display:flex;flex-direction:column;gap:12px}
+.kid-scene-dialog h2{font-size:1.15rem;line-height:1.35;margin:0;overflow-wrap:anywhere;white-space:normal}
+.kid-dialog-summary{font-size:.9rem;margin:0;color:#58706c}
+.kid-scene-options{overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;gap:8px;padding:2px}
+.kid-scene-options .kid-option{min-height:52px;background:white;border-radius:10px;padding:6px 8px}
+.kid-scene-options .kid-option-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.kid-scene-options .kid-select-all span{flex:1}
+.kid-scene-options .kid-option-art{flex:0 0 64px}
+.kid-scene-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex-shrink:0}
+.kid-scene-dialog .kid-scene-actions button{min-height:48px;border:0;border-radius:12px;background:#e5eee7;color:#253b3a;font-weight:700;box-shadow:none}
+.kid-scene-dialog .kid-scene-actions button.primary{background:#205f57;color:white}

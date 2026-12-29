@@ -124,7 +124,7 @@ export async function startManualListening(start:NativeStart, protectedScenes:Ma
         for (const [line,asset] of assets.entries()) {
           if (!alive()) return false;
           const path=formalPackageBase+asset;
-          const bytes=entry.family ? await readFamilyAudio(asset) : isLicensedAsset(path) ? await licensedAudioBytes(path) :
+          const bytes=entry.family ? await readFamilyAudio(asset) : asset.startsWith('__free-r17/') ? await (await import('../security/freeR17Music')).freeR17AudioBytes(asset) : isLicensedAsset(path) ? await licensedAudioBytes(path) :
             encryptedCourses ? new Uint8Array((await decryptCourseFile('formal-v1.1/'+asset)).bytes) :
             await (async()=>{const r=await fetch(path);if(!r.ok)throw Error('无法读取音频。');return new Uint8Array(await r.arrayBuffer());})();
           try {
@@ -145,4 +145,27 @@ export async function startManualListening(start:NativeStart, protectedScenes:Ma
   } finally {
     if (cache && !handedOff) await listeningNative.discardCache({cache}).catch(()=>undefined);
   }
+}
+
+const protectedForeground=registerPlugin<{pauseForForeground():Promise<{paused:boolean}>;foregroundPlaybackStatus():Promise<{playing:boolean}>}>('LifeSayStandaloneProtected');
+export async function protectedBackgroundPlaying(){return androidListening&&(await protectedForeground.foregroundPlaybackStatus()).playing;}
+/** Pause only manual background lists; keep scheduled playback priority. */
+export async function pauseManualForForeground(alive=()=>true):Promise<{ok:true}|{ok:false;message:string}> {
+  if(!androidListening)return {ok:true};
+  let state=await listeningNative.status();
+  if(!alive())return {ok:false,message:'播放已取消。'};
+  if(state.status==='playing'&&!state.manual)return {ok:false,message:'定时熏听正在播放，结束后可重试。'};
+  if(await protectedBackgroundPlaying()){if(!alive())return {ok:false,message:'播放已取消。'};const paused=await protectedForeground.pauseForForeground();if(!paused.paused||await protectedBackgroundPlaying())return {ok:false,message:'后台课程音乐或故事尚未暂停，请重试。'};}
+  if(!alive())return {ok:false,message:'播放已取消。'};
+  if(state.status==='playing'&&state.manual){
+    await listeningNative.control({action:'pause'});
+    for(let attempt=0;attempt<15&&alive();attempt++){
+      state=await listeningNative.status();
+      if(state.status!=='playing')return {ok:true};
+      if(!state.manual)return {ok:false,message:'定时熏听正在播放，结束后可重试。'};
+      await new Promise(resolve=>setTimeout(resolve,60));
+    }
+    return {ok:false,message:'上一列表尚未暂停，请重试。'};
+  }
+  return {ok:true};
 }

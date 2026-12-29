@@ -54,3 +54,67 @@
   .ux-story-pictures.has-multiple { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
+.listen-age-filter{margin-block:.6rem}
+.listen-age-filter>label,.listen-admission>label{display:block}
+.listen-age-summary{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:start;background:#fff!important;color:var(--product-text,#24404b)!important;min-height:48px;white-space:normal;border:1px solid var(--product-border,#cadde8);padding:.6rem .8rem;border-radius:12px}
+.listen-age-panel{background:#fff;border:1px solid var(--product-border,#cadde8);border-radius:12px;margin-top:.35rem;padding:.65rem}
+.listen-age-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .4rem}
+.listen-age-panel label,.listen-admission label:has(input){display:flex;align-items:center;gap:.45rem;min-height:44px;font-size:.94rem}
+.listen-age-panel input[type=checkbox],.listen-admission input[type=checkbox]{flex:none;width:1.2rem;height:1.2rem}
+.listen-age-panel button{width:100%;min-height:44px;margin-top:.35rem}
+.listen-admission select{background:#fff!important;width:100%;min-height:44px}
+@media(max-width:320px){.listen-age-options{grid-template-columns:1fr}}
+/* Imported details share the same full-width detail layout rather than occupying a catalog cell. */
+.ux-listen-grid:has(>article[data-standalone-detail])> :not(article[data-standalone-detail]){display:none}
+.ux-listen-catalog-group:has(article[data-standalone-detail])> :not(.ux-listen-grid){display:none}
+.ux-listen-home:has(article[data-standalone-detail])> .listen-kind-tabs,.ux-listen-home:has(article[data-standalone-detail])> .ux-listen-actions,.ux-listen-home:has(article[data-standalone-detail])> .ux-listen-recent{display:none!important}
+.listen-age-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.15rem;max-height:45vh;overflow:auto;border:1px solid var(--product-border,#cadde8);padding:.3rem;border-radius:8px;background:#fff}
+.listen-age-months label{white-space:nowrap;gap:.25rem;font-size:.82rem;min-width:0}
+.listen-age-months input[type=checkbox]{width:1rem;height:1rem}
+@media(max-width:360px){.listen-age-months{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.listen-admission{margin-top:.35rem}
+.listen-admission summary{font-size:.88rem;color:#37584b;min-height:44px;padding-block:.6rem;cursor:pointer}
+
+/* Listening directory, 1229 */
+.listen-center .catalog-search{display:block;width:100%;min-height:48px;border:1px solid #cadde8;border-radius:14px;background:white;padding:0 14px}
+.listen-center .age-buttons{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}
+.listen-center .age-buttons button{min-height:48px;white-space:nowrap;padding-inline:4px}
+.listen-admission summary,.catalog-heading button{min-height:48px;color:#155f57;line-height:1.5;padding:12px 4px}
+.catalog-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:12px}
+.catalog-heading h3{font-size:1.1rem;margin:.6rem 0}
+.catalog-heading button{background:transparent;border:0;white-space:nowrap}
+.ux-listen-home .catalog-section .ux-listen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ux-listen-home :is(.browse-story,.browse-rhyme) .catalog-section .ux-listen-grid{grid-template-columns:minmax(0,1fr)}
+.ux-listen-home .catalog-section .listen-scene-card{background:white;border-radius:16px;color:#233e42;box-shadow:0 3px 10px #17383309}
+.ux-listen-home .browse-story .ux-listen-cover{aspect-ratio:2.3}
+.ux-listen-home .browse-rhyme .ux-listen-grid .listen-scene-card{display:grid;grid-template-columns:68px minmax(0,1fr) 28px;align-items:center;padding:8px}
+.browse-rhyme .listen-scene-card .ux-listen-cover{grid-row:1/3;width:68px;aspect-ratio:1}
+.browse-rhyme .listen-scene-card:after{content:'›';grid-column:3;grid-row:1/3;background:#ffead0;color:#804221;border-radius:50%;font-size:20px;text-align:center}
+.ux-listen-home .catalog-section .ux-listen-cover img{object-fit:cover}
+.ux-listen-home .catalog-section .listen-scene-card strong{padding-block:7px}
+.ux-listen-home .ux-listen-catalog-group:has(.catalog-section,[role=status]:not(.catalog-empty)) .catalog-empty{display:none}
+.ux-listen-home .ux-listen-catalog-group:has(article[data-standalone-detail])>article[data-standalone-detail]{display:block}
+.ux-listen-home .ux-listen-catalog-group:has(article[data-standalone-detail])>p[role=status]:not(.catalog-empty){display:block}
+.listen-center [data-standalone-detail] img{border-radius:16px}
+.listen-center .ux-listen-transport button{padding-inline:4px;min-height:48px}
+@media(max-width:310px){.ux-listen-home .catalog-section .ux-listen-grid{grid-template-columns:minmax(0,1fr)}}
+.listen-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.listen-top h1{margin:0;font-size:1.5rem}
+.listen-top .listen-schedule-link{display:flex;align-items:center;min-height:48px;text-decoration:none;color:#12645e;font-weight:bold}
+.listen-center .catalog-search{float:left;width:calc(100% - 116px);height:48px;margin:0}
+.listen-center .listen-age-summary{width:108px;margin-left:auto;height:48px}
+.listen-center .listen-admission{background:transparent;border:none;margin:0;padding:0}
+.listen-center .listen-admission summary{padding:10px 0;font-size:.9rem}
+.listen-center .ux-listen-actions{clear:both;grid-template-columns:1fr;margin:8px 0}
+.listen-center .ux-listen-actions:empty,.ux-listen-home:has([data-standalone-detail]) .listen-top{display:none!important}
+.listen-center .listen-age-panel{clear:both}
+@media(max-width:300px){.listen-center .catalog-search{float:none;width:100%}.listen-center .listen-age-summary{width:100%}}
+@media(min-width:301px){
+  .listen-center .ux-listen-catalog-group input.catalog-search{width:calc(100% - 116px)!important;min-width:0!important;max-width:calc(100% - 116px);box-sizing:border-box}
+}
+.listen-top a.listen-schedule-link{background:transparent!important;padding:0 6px}
+.listen-center .listen-age-options label,.listen-center .listen-age-months label{margin:0;line-height:1.4}
+.listen-center .listen-age-panel input[type=checkbox]{min-height:0;min-width:0;margin:0}
+.listen-center .listen-age-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.listen-center .listen-age-options label{font-size:.88rem}
+@media(max-width:310px){.listen-center .listen-age-options{grid-template-columns:1fr}}

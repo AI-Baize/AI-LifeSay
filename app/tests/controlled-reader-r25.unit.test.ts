@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';import {readFileSync,readdirSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {assertControlledReaderManifest,openReaderR21,CONTROLLED_PROFILE} from '../src/security/controlledReaderIntake';
-const root='E:/opencode/AI-LifeSay-R25-reader-fix/candidate-R25';
+const root=(process.env.LIFESAY_R25_FIXTURE_DIR || './private-fixtures/r25');
 const pin='0d8c9eea3459d4a908fb12e35b846ffbe2b04392a6c6ced5b84a6c95e9907311';
 const bytes=readdirSync(root).filter(n=>n.endsWith('.json')).map(n=>readFileSync(join(root,n))).find(b=>createHash('sha256').update(b).digest('hex')===pin)!;
 const files=JSON.parse(bytes.toString()).files as {file:string;bytes:number;sha256:string}[];
@@ -19,7 +19,7 @@ it('opens only catalog and first pages until explicit adult confirmation, then a
  expect(Buffer.from(await a.openWhole()).subarray(0,4).toString()).toBe('fLaC');
 });
 it('rejects prior manifest and mixed old/new art or sound while binding changed book page 2',async()=>{
- const oldRoot='E:/opencode/AI-LifeSay-R22-phonics-review';
+ const oldRoot=(process.env.LIFESAY_R22_FIXTURE_DIR || './private-fixtures/r22');
  const oldSha='c906275869857be26c61a10db31a646dedf08e0753c3eb5863066648c7df4ece';
  const previousRaw=readdirSync(oldRoot).filter(n=>n.endsWith('.json')).map(n=>readFileSync(join(oldRoot,n))).find(b=>createHash('sha256').update(b).digest('hex')===oldSha)!;
  const previous=new Map<string,{file:string;bytes:number;sha256:string}>(JSON.parse(previousRaw.toString()).files.map((f:{file:string;bytes:number;sha256:string})=>[f.file,f]));

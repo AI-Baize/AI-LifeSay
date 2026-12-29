@@ -1,4 +1,6 @@
+import {StandaloneListenEntry} from '../product/StandaloneListenEntry';
 import FormalControlledReader from './FormalControlledReader';
+import FormalAdultR18 from './FormalAdultR18';
 import developerQr from '../assets/developer-wechat.png';
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -9,6 +11,8 @@ import { isOperationTestBuild, isLocalProductionAcceptanceBuild } from './formal
 import { importFormalLevelArchive, importFormalLevelLicense, listFormalLevels } from './formalLevelImport';
 
 import { AppModal } from '../product/AppModal';
+import { useCourseIndex } from '../product/formalCourseData';
+import { freeR17ImportAvailable, importFreeR17Music } from './freeR17Music';
 
 const device = registerPlugin<{shareFormalRequest(options?: {operationRequest: boolean; saveToFile?: boolean}): Promise<{status: string}>}>('DeviceApplication');
 type ImportKind = 'archive' | 'license';
@@ -58,6 +62,27 @@ function ImportHistory({jobs,retry}: {jobs: ImportJob[]; retry: (kind: ImportKin
   </section>;
 }
 
+function FreeR17MusicImport() {
+  const {index}=useCourseIndex();
+  const pick=useRef<HTMLInputElement>(null);
+  const [status,setStatus]=useState('');
+  const [busy,setBusy]=useState(false);
+  async function handle(file:File) {
+    if(!index||busy)return;
+    setBusy(true);setStatus('正在校验免费音乐包…');
+    try{
+      await importFreeR17Music(file,index);
+      setStatus('30 首免费音乐已导入。打开「听一听 → 音乐」播放新版。');
+    }catch(e){setStatus(e instanceof Error?e.message:'免费音乐包导入失败');}
+    finally{setBusy(false);}
+  }
+  return <section className="card"><h2>免费音乐资源包</h2><p>下载后单独导入，无需付费或设备许可。不影响已有课程。</p>
+    <button type="button" disabled={!index||busy} onClick={()=>pick.current?.click()}>导入免费音乐包</button>
+    <input hidden ref={pick} type="file" accept=".zip" aria-label="免费音乐 ZIP 文件" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void handle(file);}}/>
+    <p role="status">{status}</p>
+  </section>;
+}
+
 export default function FormalResourceCenter() {
   const [qrOpen,setQrOpen] = useState(false);
   const [query] = useSearchParams();
@@ -103,6 +128,8 @@ export default function FormalResourceCenter() {
     } catch {setMessage(saveToFile?'无法保存设备申请，请重试。':'无法生成设备申请，请检查设备和应用身份。');}
     finally {setRequestBusy(false);}
   };
+  const adultR18Id=query.get('adultPhonics');
+  if (adultR18Id) return <FormalAdultR18 key={adultR18Id} id={adultR18Id}/>;
   const readerId=query.get('reader');
   if (readerId) return <FormalControlledReader key={readerId} id={readerId}/>;
   if (isRequest) return <section className="ux-resources ux-device-request">
@@ -136,12 +163,14 @@ export default function FormalResourceCenter() {
     }}/>
     <p><Link className="button-link" to="/settings/resources?view=request">生成设备申请 ›</Link></p>
     <ImportHistory jobs={jobs} retry={pick}/>
+    {freeR17ImportAvailable() && <FreeR17MusicImport/>}<section className="card"><StandaloneListenEntry/></section>
     <section className="card resource-history" aria-labelledby="imported-resource-title">
       <h2 id="imported-resource-title">查看已导入资源</h2>
       {loading ? <p role="status">正在读取课程资源…</p> : listError ? <p role="alert">{listError}</p> : rows.length ? <>
         {(expanded ? rows : rows.slice(0, 1)).map(row => <article key={row.id}>
           <h3>{row.archiveName}</h3><p className="product-muted">{row.level} · 资源版本：{row.version}</p>
           <p>已导入 · {row.authorized ? '已授权，可使用' : '未授权，暂不可使用'}</p>
+          {row.authorized && row.profile==='lifesay-runtime-adult-lessons-v1' && <Link className="button-link" to={'/settings/resources?adultPhonics='+encodeURIComponent(row.id)}>打开家长备课拼读</Link>}
           {row.authorized && row.profile==='lifesay-runtime-controlled-reader-v1' && <Link className="button-link" to={'/settings/resources?reader='+encodeURIComponent(row.id)}>打开受控小读本</Link>}
           {!row.authorized && <button onClick={() => pick('license')}>导入匹配设备许可</button>}
         </article>)}

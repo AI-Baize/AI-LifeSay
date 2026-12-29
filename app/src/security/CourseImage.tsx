@@ -1,3 +1,4 @@
+import {diagnosticSpan} from '../product/performanceDiagnostics';
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { courseResourceUrl, encryptedCourses, releaseCourseUrl } from './courseVault';
 import {isLicensedAsset} from './licensedAsset';
@@ -34,12 +35,13 @@ export function CourseImage({ src = '', alt = '', variant = 'detail', ...props }
   useEffect(() => {
     if (!protectedSource || !src || (lazy&&!nearViewport)) return;
     let alive = true; let blob = '';
+    const endImage=diagnosticSpan('image_resource');
     const getImage = async () => {
       if (!tiny) return courseResourceUrl(src);
       try { return await protectedThumbnail(src); }
       catch { if (alive) return courseResourceUrl(src); throw Error('Asset no longer displayed'); }
     };
-    void getImage().then(url => { blob = url; if (alive) setResult({ input: src, revision, url, failed: false }); else releaseCourseUrl(url); }).catch(() => { if (alive) setResult({ input: src, revision, url: '', failed: true }); });
+    void getImage().then(url => { endImage();blob = url; if (alive) setResult({ input: src, revision, url, failed: false }); else releaseCourseUrl(url); }).catch(() => { endImage(false);if (alive) setResult({ input: src, revision, url: '', failed: true }); });
     return () => { alive = false; releaseCourseUrl(blob); };
   }, [src,protectedSource,lazy,nearViewport,tiny,revision]);
   if (!protectedSource) {

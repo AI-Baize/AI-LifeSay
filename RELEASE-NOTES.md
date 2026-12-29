@@ -1,6 +1,20 @@
-# AI LifeSay 0.98 (1221)
+# AI LifeSay 1.0（1236）
 
-- Preserves the current public course and media catalog.
-- Updates learning navigation and the story/course listening layout so images and text follow the current cue when supported by the imported resource.
-- Keeps the existing Android package identity and release signing certificate.
-- Does not include R28 review packages, private acceptance media, new entitlements, or device-bound test configuration. Existing paid resources still require their existing authorization.
+本次公开发布原签名 Android APK、对应客户端源码及两份签名免费音乐资源。既有付费资源仍需有效对应许可，本次不发布付费包、设备许可或订单；不调整收费或既有权益。
+
+## 更新
+- 儿童模式 V3.2.4：学习模式在场景选择之前；跟读/听读并排，选择场景浅绿色按钮；大场景弹窗勾选具体小场景，修复授权场景缩略图。
+- 左右滑图听读，末图播放后不自动跳转；再沿下一张方向左滑或点击完成进入结束页。下一场与结束本轮保留当前位置。
+- 保留此前学习、自然拼读、听一听的音乐/故事目录与独立资源导入改进。0–35 月龄资源用于家长引导，0–11 月龄主要供成人准备。
+- 内置免费 30 个生活场景及低龄亲子资源；两份独立免费音乐包可另行下载。支持原签名覆盖更新，不建议卸载或清除数据。
+
+## 下载
+- AI-LifeSay-1.0-1236.apk：原签名公开版；功能基线为已在 Android 真机覆盖验收的 0.98.14（1235），本次仅更改版本名及构建号，未覆盖安装 1236。
+- AI-LifeSay-1.0-1236-source.zip：客户端源码，运行时及内置公共资源与构建源码一致；仅公开文档及两个需外部私有夹具的测试路径整理。私有测试夹具、正式服务、签名私钥、付费明文和设备授权文件不包含在源码中。
+- r17-1226-free-legacy30-v1.zip：30 首免费音乐（116 段），通过免费音乐导入入口，无需设备许可证。
+- r17-1215-free-p9-mus-12-v1.zip：一首独立免费音乐，签名验证，无需付费许可证。
+- SHA256SUMS.txt：文件校验。
+
+安装 APK 后在「我的 → 课程与设备」导入对应 ZIP，保持 ZIP 原样，不需解压。音乐资源回到「听一听 → 音乐」查看。请参考适龄提示；下载/售后等可能需要网络。0.5 秒付费场景加载性能专项及完全断网专项仍待验证，不宣称达标。
+
+支持：aibaize@yeah.net。请勿公开发送儿童姓名、照片、订单、设备证明或许可证。

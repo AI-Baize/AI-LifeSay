@@ -56,10 +56,10 @@ describe('specialty statistics',()=>{
   vi.stubGlobal('IntersectionObserver',class{constructor(fn:typeof see){see=fn;}observe(){}disconnect(){}});
   state.open.mockResolvedValue({specialty:data});
   renderDirectory();
-  expect(screen.getByText('阅读专项')).toBeTruthy();
+  expect(screen.getByText('阅读专项',{selector:'.formal-card-meta'})).toBeTruthy();
   expect(screen.getByText('2张图 · 7句')).toBeTruthy();
   expect(state.open).not.toHaveBeenCalled();
-  const details=screen.getByText('家长专项').closest('details')!;
+  const details=screen.getByText('阅读专项',{selector:'summary strong'}).closest('details')!;
   fireEvent.click(details.querySelector('summary')!);
   await act(async()=>see?.([{isIntersecting:true}]));
   expect(await screen.findByText('3页 · 2张图 · 5句')).toBeTruthy();
@@ -72,7 +72,7 @@ describe('specialty statistics',()=>{
   renderDirectory();
   expect(await screen.findByText('3页 · 2张图 · 5句')).toBeTruthy();
   act(()=>window.dispatchEvent(new Event('lifesay-resources-changed')));
-  expect(await screen.findByText('阅读专项')).toBeTruthy();
+  expect(await screen.findByText('阅读专项',{selector:'.formal-card-meta'})).toBeTruthy();
   await waitFor(()=>expect(state.open).toHaveBeenCalledTimes(2));
   expect(screen.queryByText('1张图 · 1句')).toBeNull();
  });
